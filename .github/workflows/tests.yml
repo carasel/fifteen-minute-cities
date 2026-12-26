@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, feat/cardiff-walking-map]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # The parts of `npm run check`, as separate steps. Each one runs even if
+      # an earlier one fails, so a single run shows every problem.
+      - id: typecheck
+        run: npm run typecheck
+      - if: ${{ !cancelled() && steps.typecheck.outcome != 'skipped' }}
+        run: npm run lint
+      - if: ${{ !cancelled() && steps.typecheck.outcome != 'skipped' }}
+        run: npm test
+      - if: ${{ !cancelled() && steps.typecheck.outcome != 'skipped' }}
+        run: npm run build
