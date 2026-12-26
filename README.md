@@ -42,6 +42,10 @@ npm run check
 
 This runs the type check, lint and tests. `npm run build` makes the finished site in `dist/`, which any static web host can serve.
 
+## Publish it
+
+Every push to `main` publishes the site to GitHub Pages at https://carasel.github.io/fifteen-minute-cities/, as long as the tests pass. The repository's Pages source must be set to GitHub Actions.
+
 ## Find your way around
 
 | Folder | What it holds |
