@@ -44,9 +44,11 @@ Each street's time comes from a profile function that receives the street's tags
 
 *Alternatives:* An online routing service would need thousands of requests and has usage limits. Running a routing engine locally adds a heavy install and could not run on a static site.
 
-### 3. Square cells of about 100 m
+### 3. Square cells of about 50 m
 
-Generate cells in metres using a local projection centred on the area, then store each centre as longitude and latitude. Join a cell's centre to the nearest usable street within 150 m, and count the walk to it. Cells with none are not scored.
+Generate cells in metres using a local projection centred on the area, and store each as a column and row on that grid. A cell's time is the middle (median) time from all the street points inside it. A cell with no street uses the nearest one within 150 m and counts the walk to it. Cells with none are not scored.
+
+We first tried 100 m. The cell in the middle of Silver Birch Close also held Birchwood Gardens, which has a quicker way out, so it showed 8 minutes to groceries where the Close itself measures 11. At 50 m it shows 11. City-wide results barely changed, and the download grew from 0.2 MB to 0.5 MB compressed.
 
 *Alternative:* Hexagons look good but need another library. The dataset stores the cell's shape type, so this can change.
 
@@ -61,10 +63,12 @@ One JSON file per area, profile and source date, checked against a schema shared
 ```
 data/index.json                              available datasets, and the latest of each
 data/cardiff/walk-average/2026-12-26.json
-  formatVersion, rulesFingerprint, area, profile, sourceDate, buildDate, attribution
+  formatVersion, area (with boundary), profile, sourceDate, buildDate, sources, attribution
+  rules      the amenity rules and corrections used, with a fingerprint
+  grid       shape, size, origin and step
   types[]    amenity types included
   places[]   name, position, OSM reference
-  cells[]    centre, minutes per type, nearest place per type
+  cells[]    column, row, minutes per type, nearest place per type
 ```
 
 Finished datasets are committed, which gives a free history. Raw downloads are cached and ignored by Git. A new dataset is written to a temporary file, checked, then moved into place before the index is updated.
@@ -76,9 +80,9 @@ Each type lists matching OSM tags. Initial rules:
 | Type | Counts |
 |---|---|
 | Groceries | supermarket, convenience, greengrocer, frozen food; plus the listed brand Home Bargains |
-| Primary school | school identified as primary (below) |
-| GP | `amenity=doctors` |
-| Pharmacy | `amenity=pharmacy` |
+| Primary school | state school identified as primary (below); private, special and nursery schools don't count |
+| GP | doctors, plus clinics named as a surgery, medical centre, medical practice or health centre; not chiropody, physiotherapy or dental |
+| Pharmacy | `amenity=pharmacy`, plus chemist shops named as a pharmacy or chemist, and Boots |
 | Park | `leisure=park` |
 | Public transport stop | bus stop, railway station, tram stop |
 | Café/pub/restaurant | those three `amenity` values |

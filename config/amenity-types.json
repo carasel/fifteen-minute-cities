@@ -1,0 +1,62 @@
+[
+  {
+    "id": "groceries",
+    "label": "Groceries",
+    "categories": [{"shop": ["supermarket", "convenience", "greengrocer", "frozen_food"]}],
+    "include": [{"names": ["Home Bargains"], "tags": {"shop": ["variety_store"]}}]
+  },
+  {
+    "id": "primary-school",
+    "label": "Primary school",
+    "categories": [{"amenity": ["school"]}],
+    "qualify": {
+      "yesTags": [{"school": ["primary"]}, {"isced:level": ["1"]}],
+      "noTags": [{"school": ["secondary"]}, {"isced:level": ["2", "3"]}],
+      "yesNames": ["primary", "infant", "infants", "junior", "gynradd"],
+      "noNames": [
+        "high school",
+        "secondary",
+        "comprehensive",
+        "sixth form",
+        "college",
+        "academy",
+        "uwchradd",
+        "gyfun",
+        "special school"
+      ]
+    }
+  },
+  {
+    "id": "gp",
+    "label": "GP",
+    "categories": [{"amenity": ["doctors"]}, {"healthcare": ["doctor"]}],
+    "exclude": [{"contains": ["chiropody", "podiatry", "podiatric", "footcare", "physiotherapy", "dental"]}],
+    "include": [
+      {
+        "contains": ["surgery", "medical centre", "medical practice", "health centre"],
+        "tags": {"amenity": ["clinic"]}
+      }
+    ]
+  },
+  {
+    "id": "pharmacy",
+    "label": "Pharmacy",
+    "categories": [{"amenity": ["pharmacy"]}],
+    "include": [
+      {"contains": ["pharmacy", "chemist"], "tags": {"shop": ["chemist"]}},
+      {"names": ["Boots"], "tags": {"shop": ["chemist"]}}
+    ]
+  },
+  {"id": "park", "label": "Park", "categories": [{"leisure": ["park"]}]},
+  {
+    "id": "transit-stop",
+    "label": "Public transport stop",
+    "categories": [{"highway": ["bus_stop"]}, {"railway": ["station", "halt", "tram_stop"]}]
+  },
+  {
+    "id": "eating-out",
+    "label": "Café, pub or restaurant",
+    "categories": [{"amenity": ["cafe", "pub", "restaurant"]}]
+  },
+  {"id": "library", "label": "Library", "categories": [{"amenity": ["library"]}]}
+]

@@ -1,0 +1,58 @@
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { type Dataset, type DatasetIndex, FORMAT_VERSION, parseDataset, parseIndex } from '../core/dataset.ts';
+
+/** Writes beside the target and then swaps, so a crash never leaves half a file. */
+async function replaceFile(path: string, text: string) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(`${path}.tmp`, text);
+  await swap(`${path}.tmp`, path);
+}
+
+/**
+ * Windows won't replace a file that another program has open, and the website
+ * keeps these open while it runs. Try again shortly, then write into the file instead.
+ */
+async function swap(from: string, to: string, triesLeft = 5): Promise<void> {
+  try {
+    await rename(from, to);
+  } catch (error) {
+    const busy = ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '');
+    if (!busy) throw error;
+    if (triesLeft === 0) {
+      await copyFile(from, to);
+      await rm(from);
+      return;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+    await swap(from, to, triesLeft - 1);
+  }
+}
+
+async function readIndex(path: string): Promise<DatasetIndex> {
+  let text: string;
+  try {
+    text = await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { formatVersion: FORMAT_VERSION, datasets: [] };
+    throw error;
+  }
+  return parseIndex(JSON.parse(text));
+}
+
+/** Saves a checked dataset next to earlier ones and lists it in the index. */
+export async function publish(dataset: Dataset, folder: string): Promise<{ path: string; bytes: number }> {
+  parseDataset(dataset);
+  const indexFile = join(folder, 'index.json');
+  const index = await readIndex(indexFile);
+  const { area, profile, sourceDate } = dataset;
+  const path = `${area.id}/${profile.id}/${sourceDate}.json`;
+  const text = JSON.stringify(dataset);
+  await replaceFile(join(folder, path), text);
+  const datasets = [
+    ...index.datasets.filter((d) => d.path !== path),
+    { area: area.id, profile: profile.id, sourceDate, path },
+  ].sort((a, b) => a.path.localeCompare(b.path));
+  await replaceFile(indexFile, `${JSON.stringify({ formatVersion: FORMAT_VERSION, datasets }, null, 2)}\n`);
+  return { path, bytes: Buffer.byteLength(text) };
+}

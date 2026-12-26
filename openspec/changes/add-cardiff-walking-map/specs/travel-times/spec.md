@@ -44,3 +44,7 @@ The system SHALL treat a place covering an area, such as a park, as reached at i
 #### Scenario: Living beside a large park
 - **WHEN** a spot is one minute from a park entrance and 12 minutes from the park's centre
 - **THEN** the travel time to the park is 1 minute
+
+#### Scenario: Street behind a building
+- **WHEN** a street passes behind a building but the way round to its nearest street is longer
+- **THEN** the travel time is to its nearest street, not the one behind
