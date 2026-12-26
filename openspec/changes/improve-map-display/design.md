@@ -14,7 +14,7 @@ See proposal.md for the motivation. The dataset already gives each nearest place
 
 ### 1. Icons and list open the same label
 
-The two suggestions, linking from the list and showing icons, become one feature. Only one label is open at a time. Choosing from the list fits the spot and place in view. Choosing an icon leaves the view alone.
+The two suggestions, linking from the list and showing icons, become one feature. Only one label is open at a time. Choosing from the list fits the spot and place in view. Choosing an icon moves the map only if its label would be cut off.
 
 ### 2. Icons are drawn in the site and named in configuration
 
@@ -30,15 +30,15 @@ Use MapLibre markers holding HTML buttons, so touch, keyboard and screen readers
 
 ### 4. The key sits on the map
 
-Put a compact key in the map's bottom corner. The map is always in view on computers, and stays at the top while scrolling on phones, so one place serves every size. It must not cover the map credits.
+Put a compact key in a strip along the map's bottom edge. The map is always in view on computers, and stays at the top while scrolling on phones, so one place serves every size. A strip can't cover the map credits, as a floating box could.
 
-The side panel then holds two sections: "Map colours" and "This spot". On phones, "This spot" comes first when a spot is selected.
+The side panel then holds two sections: "Map colours" and "This spot". On computers only "This spot" scrolls, so the colouring controls stay put. On phones, "This spot" comes first when a spot is selected.
 
 *Alternative:* pinning the key in the side panel. This uses height that the details need, most of all on small screens.
 
-### 5. A short notice that opens
+### 5. A small search that grows when used
 
-Show "Search uses outside services" in small text with a "Details" button that reveals the current wording. A hover tooltip would not work on touch screens.
+Until it is used, the search is one row: a box reading "Postcode or address", and a button. Moving into the box adds "Search uses outside services" in small text, with a "Details" button that reveals the current wording. So people still see the notice before they can send anything. It stays until the search is cleared, as shrinking when focus leaves would move other controls just as someone clicks them. A hover tooltip would not work on touch screens.
 
 ### 6. A halo behind names
 
@@ -50,10 +50,18 @@ The background map draws names in dark grey, which vanishes where letters spill 
 
 Save house number or name, street, and postcode as an optional field on each place, joined for display. Older datasets simply have none, so the format version stays the same.
 
+### 8. The spot decides what the search box shows
+
+Selecting a spot on the map clears the search text, its result and any list of matches. A search still running is ignored when it finishes, so it can't move the spot back. The details then scroll to the top, where "Walking from" names the street.
+
+The street name comes from our own street times, so a click sends nothing to an outside service.
+
+*Alternative:* looking up the address of every click. It would be more exact, but would send people's locations to Nominatim without asking, and exceed its limits.
+
 ## Risks / Trade-offs
 
 - [Most places have no address] → Leave it out, and show the name and position. People can add addresses through the OpenStreetMap link.
 - [Far places force a wide zoom] → Only fit both in view when someone chooses a place from the list.
-- [The key covers part of a small map] → Keep it to one row, and check at 320 pixels.
+- [The key takes height from a small map] → Keep it to one or two short lines, and check at 320 pixels.
 
 Later additions: none are made harder. Icons in configuration help the broader sets.

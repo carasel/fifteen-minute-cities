@@ -15,29 +15,30 @@ export function Controls({ kind, limit, types, onKind, onLimit }: Props) {
   const text = useText();
   const id = useId();
   return (
-    <section className="controls">
+    <section className="controls" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>{text.score.heading}</h2>
       <div>
         <div className="row">
           <label htmlFor={id}>{text.time.label}</label>
           <output htmlFor={id}>{text.time.value(limit)}</output>
         </div>
-        <input
-          id={id}
-          type="range"
-          min={MIN_CHOICE}
-          max={MAX_CHOICE}
-          step={1}
-          value={limit}
-          aria-valuetext={text.time.value(limit)}
-          onChange={(event) => onLimit(Number(event.target.value))}
-        />
-        <div className="row ends" aria-hidden="true">
-          <span>{MIN_CHOICE}</span>
-          <span>{MAX_CHOICE}</span>
+        <div className="row slider">
+          <span aria-hidden="true">{MIN_CHOICE}</span>
+          <input
+            id={id}
+            type="range"
+            min={MIN_CHOICE}
+            max={MAX_CHOICE}
+            step={1}
+            value={limit}
+            aria-valuetext={text.time.value(limit)}
+            onChange={(event) => onLimit(Number(event.target.value))}
+          />
+          <span aria-hidden="true">{MAX_CHOICE}</span>
         </div>
       </div>
       <fieldset>
-        <legend>{text.score.label}</legend>
+        <legend className="unseen">{text.score.label}</legend>
         <div className="switch">
           {(['reach', 'closeness'] as const).map((option) => (
             <label key={option}>
@@ -46,14 +47,14 @@ export function Controls({ kind, limit, types, onKind, onLimit }: Props) {
             </label>
           ))}
         </div>
-        <p className="hint">{kind === 'reach' ? text.score.reachHint(types, limit) : text.score.closenessHint}</p>
+        <p className="hint">{kind === 'reach' ? text.score.reachHint(types, limit) : text.score.closenessHint} {text.legend.notScored}</p>
       </fieldset>
-      <Legend kind={kind} limit={limit} types={types} />
     </section>
   );
 }
 
-function Legend({ kind, limit, types }: { kind: ScoreKind; limit: number; types: number }) {
+/** Sits beside the map, not with the controls, so that it is always in view. */
+export function Legend({ kind, limit, types }: { kind: ScoreKind; limit: number; types: number }) {
   const text = useText();
   const steps = kind === 'reach' ? types : 10;
   const values = Array.from({ length: steps + 1 }, (_, i) => i);
@@ -70,7 +71,6 @@ function Legend({ kind, limit, types }: { kind: ScoreKind; limit: number; types:
           </li>
         ))}
       </ol>
-      <p className="hint">{text.legend.notScored}</p>
     </figure>
   );
 }

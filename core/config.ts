@@ -20,6 +20,8 @@ const amenityType = z.strictObject({
   id,
   /** Used when a language has no text of its own for this type. */
   label: z.string().min(1),
+  /** A picture in web/src/icons, without ".svg". Types without one get a plain dot. */
+  icon: id.optional(),
   /** Layer 1: a place counts if it matches any of these. */
   categories: z.array(tagRule).min(1),
   /** Layer 2: brands or names to add. Tags are needed so we know what to download. */

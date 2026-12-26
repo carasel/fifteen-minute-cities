@@ -1,22 +1,23 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { LonLat } from '../../core/config.ts';
 import type { Streets } from '../../core/dataset.ts';
 import { createLookup } from '../../core/streets.ts';
 import { smallDataset, smallStreets } from '../../core/testing/fixtures.ts';
 import { App, Explorer } from './App.tsx';
-import { type City, defaultSet, prepareCity, spotAt } from './data.ts';
+import { type City, defaultSet, type NearbyPlace, prepareCity, spotAt } from './data.ts';
 import type { MapProblem } from './map/MapView.tsx';
 import { en, type Text } from './text/en.ts';
 import { TextContext } from './text/index.ts';
 
-/** jsdom cannot draw maps, so stand in a list of what the map was told. */
+/** jsdom cannot draw maps, so stand in a list of what the map was told, and show the open label. */
 const map = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 vi.mock('./map/MapView.tsx', () => ({
   MapView: (props: Record<string, unknown>) => {
     map.props = props;
-    return null;
+    return props['label'] as ReactNode;
   },
 }));
 const pick = (at: LonLat) => (map.props['onSelect'] as (at: LonLat) => void)(at);
@@ -84,16 +85,62 @@ test('switching score changes the map and legend', async () => {
   expect(screen.getByText('Closeness score')).toBeTruthy();
 });
 
-test('details name each place, link to it and say whether it is in reach', async () => {
+test('details name each place and say whether it is in reach', async () => {
   render(<Explorer city={city()} />);
   await waitFor(() => pick(POOR));
   await screen.findByText('18 min');
   const [shop, park] = within(document.querySelector('.places') as HTMLElement).getAllByRole('listitem');
   expect(shop!.textContent).toContain('18 min');
   expect(within(shop!).getByRole('img').getAttribute('aria-label')).toBe('Out of reach');
-  expect(within(shop!).getByRole('link').getAttribute('href')).toBe('https://www.openstreetmap.org/node/1');
   expect(park!.textContent).toContain('Over 60 min');
   expect(screen.getByText(/as it was on 26 December 2026/)).toBeTruthy();
+});
+
+test('marks the nearest places of the selected spot only', async () => {
+  render(<Explorer city={city()} />);
+  const marked = () => (map.props['nearby'] as NearbyPlace[]).map((it) => [it.type, it.minutes]);
+  expect(marked()).toEqual([]);
+  await waitFor(() => pick(GOOD));
+  await waitFor(() => expect(marked()).toEqual([['groceries', 3], ['park', 15]]));
+  await waitFor(() => pick(POOR));
+  await waitFor(() => expect(marked()).toEqual([['groceries', 18]]));
+  await userEvent.click(screen.getByRole('button', { name: 'Close details' }));
+  expect(marked()).toEqual([]);
+});
+
+test('a place in the list opens its label by keyboard, and focus returns when it closes', async () => {
+  render(<Explorer city={city()} />);
+  await waitFor(() => pick(GOOD));
+  const button = await screen.findByRole('button', { name: 'Show Corner Shop on the map' });
+  button.focus();
+  await userEvent.keyboard('{Enter}');
+  const label = screen.getByRole('dialog', { name: 'Corner Shop' });
+  expect(document.activeElement).toBe(label);
+  for (const words of ['Groceries', '1 High Street, CF10 1AA', '3 minutes’ walk']) expect(label.textContent).toContain(words);
+  expect(within(label).getByRole('link').getAttribute('href')).toBe('https://www.openstreetmap.org/node/1');
+  expect(map.props).toMatchObject({ selected: GOOD, open: { type: 'groceries', fit: true } });
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog', { name: 'Corner Shop' })).toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+test('an icon opens its label without moving the map or the spot, and a missing address is left out', async () => {
+  render(<Explorer city={city()} />);
+  await waitFor(() => pick(GOOD));
+  await screen.findByText('2 of 2');
+  await waitFor(() => (map.props['onOpen'] as (type: string) => void)('park'));
+  const label = await screen.findByRole('dialog', { name: 'Name not recorded' });
+  expect(map.props).toMatchObject({ selected: GOOD, open: { type: 'park', fit: false } });
+  expect(label.querySelectorAll('p')).toHaveLength(2);
+  await waitFor(() => pick(POOR));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Name not recorded' })).toBeNull());
+});
+
+test('without a map, places in the list link to OpenStreetMap instead', async () => {
+  render(<Explorer city={city()} />);
+  await waitFor(() => pick(GOOD));
+  await waitFor(() => (map.props['onProblem'] as (problem: MapProblem) => void)('map'));
+  expect((await screen.findByRole('link', { name: 'Corner Shop on OpenStreetMap' })).getAttribute('href')).toContain('node/1');
 });
 
 test('uses the square until street times arrive, then names the street', async () => {
@@ -136,6 +183,47 @@ test('sends nothing while typing, then finds a postcode by keyboard alone', asyn
   expect(await screen.findByText('2 of 2')).toBeTruthy();
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(map.props['selected']).toEqual(GOOD);
+});
+
+test('explains what a search sends before anything can be sent', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  render(<Explorer city={city()} />);
+  expect(screen.queryByText(/outside services/)).toBeNull();
+  await userEvent.tab();
+  expect(screen.getByText(/outside services/)).toBeTruthy();
+  await userEvent.tab(); // The search button.
+  await userEvent.tab();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByText(/postcodes.io or OpenStreetMap’s Nominatim/)).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('selecting on the map clears the last search, and sends nothing', async () => {
+  const fetch = vi.fn(async () => Response.json({ result: { postcode: 'CF10 1EP', longitude: GOOD[0], latitude: GOOD[1] } }));
+  vi.stubGlobal('fetch', fetch);
+  render(<Explorer city={city()} />);
+  await userEvent.type(screen.getByRole('searchbox'), 'cf10 1ep{Enter}');
+  expect(await screen.findByText('CF10 1EP')).toBeTruthy();
+  await waitFor(() => pick(POOR));
+  await waitFor(() => expect(screen.queryByText('CF10 1EP')).toBeNull());
+  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
+  expect(screen.queryByText(/outside services/)).toBeNull();
+  expect(map.props['selected']).toEqual(POOR);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('a slow search does not replace a spot selected since', async () => {
+  let answer = (() => {}) as (response: Response) => void;
+  vi.stubGlobal('fetch', () => new Promise<Response>((done) => (answer = done)));
+  render(<Explorer city={city()} />);
+  await userEvent.type(screen.getByRole('searchbox'), 'cf10 1ep{Enter}');
+  await waitFor(() => pick(POOR));
+  await screen.findByText('18 min');
+  answer(Response.json({ result: { postcode: 'CF10 1EP', longitude: GOOD[0], latitude: GOOD[1] } }));
+  await new Promise((done) => setTimeout(done, 50));
+  expect(map.props['selected']).toEqual(POOR);
+  expect(screen.queryByText('CF10 1EP')).toBeNull();
 });
 
 test('offers a choice of several addresses', async () => {
@@ -195,16 +283,19 @@ test('another language replaces every word of the interface', async () => {
   );
   await waitFor(() => pick(GOOD));
   await screen.findByText(/§2 of 2§/);
+  await userEvent.click(screen.getByRole('button', { name: /Corner Shop/ }));
+  await userEvent.click(screen.getByRole('searchbox'));
+  await userEvent.click(screen.getByRole('button', { name: '§Details§' }));
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const untranslated: string[] = [];
   while (walker.nextNode()) {
     const words = walker.currentNode.textContent!.trim();
-    if (/\p{L}/u.test(words) && !words.includes('§') && words !== 'Corner Shop') untranslated.push(words);
+    if (/\p{L}/u.test(words) && !words.includes('§') && !['Corner Shop', '1 High Street, CF10 1AA'].includes(words)) untranslated.push(words);
   }
   for (const element of document.querySelectorAll('[aria-label],[placeholder],[aria-valuetext]'))
     for (const name of ['aria-label', 'placeholder', 'aria-valuetext']) {
       const words = element.getAttribute(name);
-      if (words && !words.includes('§')) untranslated.push(words);
+      if (words && !words.includes('§') && words !== 'Corner Shop') untranslated.push(words);
     }
   expect(untranslated).toEqual([]);
 });

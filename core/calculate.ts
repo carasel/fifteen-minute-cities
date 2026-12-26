@@ -1,7 +1,7 @@
 import type { Area, Config, LonLat, Profile } from './config.ts';
 import { type Cell, type Dataset, FORMAT_VERSION, MAX_MINUTES, type Streets } from './dataset.ts';
 import { crossingsAt, distance, distanceToSegment, isInside, joinRings, type Point, PointIndex, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
-import { displayName, matchPlaces } from './matching.ts';
+import { addressOf, displayName, matchPlaces } from './matching.ts';
 import { type Arrival, findNearest, type NearestResult } from './nearest.ts';
 import { buildNetwork, costFor, MAX_LINK_METRES, metresPerSecond, type Network } from './network.ts';
 import { type OsmElement, osmRef, outlineOf, positionOf } from './osm.ts';
@@ -137,7 +137,8 @@ export function calculateArea(
         report.unreachable.push(describe(element));
         continue;
       }
-      places.push({ osm: osmRef(element), name: displayName(element), at: at.map(round6) as LonLat });
+      const address = addressOf(element);
+      places.push({ osm: osmRef(element), name: displayName(element), at: at.map(round6) as LonLat, ...(address && { address }) });
       for (const arrival of found) arrivals.push(arrival);
     }
     return findNearest(network, arrivals, maxSeconds);

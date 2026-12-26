@@ -75,3 +75,13 @@ export function matchPlaces(elements: readonly OsmElement[], type: AmenityType, 
 
 export const displayName = (element: OsmElement) =>
   element.tags?.['name'] ?? element.tags?.['name:en'] ?? element.tags?.['brand'] ?? null;
+
+/** The parts of an address that are recorded, or undefined if there are none. */
+export function addressOf({ tags = {} }: OsmElement): string | undefined {
+  const street = tags['addr:street'] ?? tags['addr:place'];
+  const number = tags['addr:housenumber'];
+  // A number means nothing without its street.
+  const line = street && number ? `${number} ${street}` : street;
+  const parts = [tags['addr:housename'], line, tags['addr:postcode']].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}

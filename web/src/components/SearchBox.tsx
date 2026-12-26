@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { LonLat } from '../../../core/config.ts';
 import type { createSearch, Match } from '../search/search.ts';
 import { useText } from '../text/index.ts';
@@ -9,9 +9,20 @@ interface Props {
   onFound(at: LonLat): void;
 }
 
+/**
+ * One row until it is used. To clear it, give it a new `key`: this also makes it
+ * ignore a search that is still running.
+ */
 export function SearchBox({ area, search, onFound }: Props) {
   const text = useText();
   const id = useId();
+  const [used, setUsed] = useState(false);
+  const [explained, setExplained] = useState(false);
+  const present = useRef(false);
+  useEffect(() => {
+    present.current = true;
+    return () => void (present.current = false);
+  }, []);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -24,6 +35,7 @@ export function SearchBox({ area, search, onFound }: Props) {
     setMatches([]);
     setMessage(text.search.searching);
     const result = await search(query);
+    if (!present.current) return;
     setBusy(false);
     if (result.kind === 'found') {
       const [first] = result.matches;
@@ -39,21 +51,33 @@ export function SearchBox({ area, search, onFound }: Props) {
 
   return (
     <form className="search" role="search" onSubmit={(event) => void submit(event)}>
-      <label htmlFor={id}>{text.search.label}</label>
       <div className="search-row">
         <input
           id={id}
           type="search"
+          aria-label={text.search.label}
           value={query}
           placeholder={text.search.placeholder}
           autoComplete="off"
-          aria-describedby={`${id}-privacy`}
+          aria-describedby={used ? `${id}-notice` : undefined}
+          onFocus={() => setUsed(true)}
           onChange={(event) => setQuery(event.target.value)}
         />
         <button type="submit" disabled={busy}>
           {text.search.button}
         </button>
       </div>
+      {used && (
+        <div className="search-notice hint">
+          <p id={`${id}-notice`}>
+            {text.search.notice}{' '}
+            <button type="button" className="link" aria-expanded={explained} onClick={() => setExplained(!explained)}>
+              {text.search.noticeMore}
+            </button>
+          </p>
+          {explained && <p>{text.search.privacy}</p>}
+        </div>
+      )}
       <p className="message" role="status">
         {message}
       </p>
@@ -75,9 +99,6 @@ export function SearchBox({ area, search, onFound }: Props) {
           ))}
         </ul>
       )}
-      <p className="hint" id={`${id}-privacy`}>
-        {text.search.privacy}
-      </p>
     </form>
   );
 }

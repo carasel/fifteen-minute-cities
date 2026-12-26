@@ -60,7 +60,7 @@ export const smallDataset = (): Dataset => ({
   grid: { shape: 'square', sizeMetres: 100, origin: [0.0005, 0.0005], step: [0.001, 0.001] },
   types: ['groceries', 'park'],
   places: [
-    { osm: 'node/1', name: 'Corner Shop', at: [0.0004, 0.0004] },
+    { osm: 'node/1', name: 'Corner Shop', at: [0.0004, 0.0004], address: '1 High Street, CF10 1AA' },
     { osm: 'way/2', name: null, at: [0.0006, 0.0006] },
   ],
   cells: [

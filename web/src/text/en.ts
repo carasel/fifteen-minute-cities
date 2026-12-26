@@ -15,17 +15,20 @@ export const en = {
   } as Record<string, string>,
   search: {
     label: 'Find a postcode or address',
-    placeholder: 'Such as CF10 1EP',
+    placeholder: 'Postcode or address',
     button: 'Search',
     searching: 'Searching…',
     choose: 'Choose a match:',
     none: 'No match found. Check the spelling, or try a postcode.',
     outside: (area: string) => `That place is outside ${area}, the only area covered so far.`,
     unavailable: 'Search isn’t available right now. You can still select a spot on the map.',
+    notice: 'Search uses outside services.',
+    noticeMore: 'Details',
     privacy: 'When you press Search, your text is sent to postcodes.io or OpenStreetMap’s Nominatim to find the place.',
   },
   time: { label: 'Walking time', value: (minutes: number) => `${minutes} minutes` },
   score: {
+    heading: 'Map colours',
     label: 'Colour the map by',
     reach: 'Places in reach',
     closeness: 'Closeness',
@@ -35,7 +38,7 @@ export const en = {
   legend: {
     reach: (minutes: number) => `Types of place within ${minutes} minutes`,
     closeness: 'Closeness score',
-    notScored: 'No colour: no street or path nearby',
+    notScored: 'No colour means no street or path nearby.',
   },
   spot: {
     heading: 'This spot',
@@ -51,6 +54,7 @@ export const en = {
     within: 'In reach',
     outOfReach: 'Out of reach',
     unnamed: 'Name not recorded',
+    showPlace: (place: string) => `Show ${place} on the map`,
     openPlace: (place: string) => `${place} on OpenStreetMap`,
     notScored: 'This spot has no score, because there’s no public street or path close by. It may be water, farmland or private land.',
     outside: (area: string) => `This spot is outside ${area}, so it has no score.`,
@@ -59,9 +63,15 @@ export const en = {
     typical: (metres: number) => `Times are typical for the ${metres}-metre square around this spot. Your own street may differ by a few minutes.`,
     wrong: 'Something wrong or missing?',
     wrongHelp: (date: string) =>
-      `Places come from OpenStreetMap, a map anyone can edit, as it was on ${date}. Select a place’s name to see its entry and correct it, or add a missing one at`,
+      `Places come from OpenStreetMap, a map anyone can edit, as it was on ${date}. To correct a place, select its name and follow the link to its entry. Add a missing one at`,
     wrongLink: 'openstreetmap.org',
     wrongAfter: 'Changes appear here the next time the results are updated.',
+  },
+  place: {
+    icon: (type: string, place: string, time: string, reach: string) => `${type}: ${place}, ${time}, ${reach}`,
+    walk: (minutes: number) => (minutes === 1 ? '1 minute’s walk' : `${minutes} minutes’ walk`),
+    entry: 'See or correct on OpenStreetMap',
+    close: 'Close label',
   },
   method: {
     open: 'How this works',
