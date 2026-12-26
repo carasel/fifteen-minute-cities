@@ -50,7 +50,7 @@ Where a place is missing, nearby spots score lower than they should.
 - Hills are ignored.
 - Schools and parks are timed to the edge of their grounds, so the entrance may be a few minutes further.
 - Each result covers a 50-metre square. Streets sharing a square share a result, even if one has a quicker way out.
-- One shop, a [Spar](https://www.openstreetmap.org/way/178017578), can't be reached from any mapped street, so it isn't counted.
+- One [Spar](https://www.openstreetmap.org/way/178017578) is left out. It is in a motorway services, which isn't meant to be reached on foot.
 
 ## Size and speed
 
