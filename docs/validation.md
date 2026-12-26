@@ -2,22 +2,26 @@
 
 How far to trust the Cardiff results of 26 December 2026.
 
-**In short:** walking times agree well with other route planners. The main weakness is missing places, above all pharmacies: about one in six is absent.
+**In short:** walking times agree well with another route planner. The main weakness is missing places, above all pharmacies: 16 of about 72 are not in OpenStreetMap.
 
 ## Walking times
 
-We compared 20 randomly chosen walks, spread across the types of place, with [OSRM](https://routing.openstreetmap.de), an independent planner that uses the same OpenStreetMap streets. Its distances were converted at our pace of 4.8 km/h. Where it differed by more than 2 minutes, we asked a third planner, [Valhalla](https://valhalla1.openstreetmap.de).
+We compared 20 randomly chosen walks, spread across the types of place, with [Valhalla](https://valhalla1.openstreetmap.de), an independent planner that uses the same OpenStreetMap streets. Both started from the same point on the same street. Its distances were converted at our pace of 4.8 km/h.
 
-16 of the 20 were within 2 minutes. The other four:
+17 of the 20 were within 2 minutes, and 16 of those within 1 minute. In the other three we were quicker:
 
-| Walk | Ours | OSRM | Valhalla | Why |
-|---|---|---|---|---|
-| Penarth end of the barrage to Sainsbury's Local | 20 | 85 | 20 | OSRM doesn't cross Cardiff Bay Barrage, which is open to walkers |
-| Llanedeyrn Primary School | 9 | 13 | 13 | We stop at the edge of the school grounds. The gate is further round |
-| The Deri, Rhiwbina | 6 | 3 | 5 | Different starting points within the same square |
-| Costa, near Creigiau | 9 | 7 | 7 | Different starting points within the same square |
+| Walk | Ours | Valhalla |
+|---|---|---|
+| Ilchester Road to ABC Park | 13 | 15 |
+| Countisbury Avenue to ABC Park | 11 | 14 |
+| Ely Trail to Llandough Primary School | 11 | 15 |
 
-An earlier round found a mistake, now fixed: a street behind a building counted as arriving at it. This made two GP surgeries look 3 to 4 minutes too close.
+All three lead to grounds. We stop at the edge, and Valhalla was sent to the middle. The real entrance may be further round than our time suggests.
+
+### Mistakes found and fixed
+
+- **Justin Close, Lakeside:** the map said 33 minutes to a GP. The real walk is about 22. Its 50-metre square also held unconnected footpaths behind the houses, which really are 33 minutes away, and they outnumbered the points on the Close. Times now come from the street itself.
+- **Streets behind buildings:** a street behind a building counted as arriving at it, which made two GP surgeries look 3 to 4 minutes too close.
 
 ### Known places
 
@@ -25,38 +29,60 @@ The build stops if any of these come out wrong:
 
 | Place | Expected | Result |
 |---|---|---|
-| Albany Road to groceries | 5 minutes or less | 1 |
+| Albany Road to groceries | 5 minutes or less | 0 |
 | Middle of Silver Birch Close to groceries | 8 minutes or more | 11 |
-| Whitchurch Hub to a library | 5 minutes or less | passes |
+| Whitchurch Hub to a library | 5 minutes or less | 0 |
+| Justin Close to a GP | 25 minutes or less | 22 |
 
 ## Are the right places included?
 
 | Type | In our results, inside Cardiff | Official | Compared by |
 |---|---|---|---|
 | Public libraries | 19 | [19](https://cardiffhubs.co.uk/hubs/) | Name |
-| Pharmacies | 60 | [72](https://cavuhb.nhs.wales/files/pharmaceutical-needs-assessment-2026/pharmaceutical-needs-assessment-2026-eng/) | Count only |
-| GP surgeries | 52 | See below | Name, against older lists |
+| Pharmacies | 59 | [72](https://cavuhb.nhs.wales/files/pharmaceutical-needs-assessment-2026/pharmaceutical-needs-assessment-2026-eng/) | Name and postcode |
+| GP surgeries | 50 | [58](https://datamap.gov.wales/layers/geonode:gpsites_ogl) | Name and position |
 
 - **Libraries:** seven of the 19 were labelled as community centres and needed corrections.
-- **Pharmacies:** about 12 are missing. The health board publishes the names in a separate file we haven't obtained, so we don't know which. Four are still named Lloyds, which sold its last branches in 2023. We count them, as we expect most reopened under a new owner, but haven't checked. We also assume every Boots has a pharmacy.
-- **GPs:** we compared names with health board lists from 2020 and 2022. Four listed surgeries appear to be missing from OpenStreetMap: Cardiff Bay, Clare Road, Corporation Road and Llandaff Fields. They may have closed, moved or merged since.
+- **GPs:** compared with the Welsh Government list of 11 December 2026. Some practices share a building, so the counts differ by more than the gaps. Not in OpenStreetMap as GPs: Clare Road Medical Centre, Rhiwbina Surgery (a branch), and the Four Elms branch at Cardiff Royal Infirmary. We also leave out the two sites of the Cardiff and Vale Health Inclusion Service, a specialist service. Four mapped places are no longer counted because they are not on the list: New Moors, Salisbury Road, Penwyn Health Centre and Park View Health Centre.
+- **Pharmacies:** compared with [NHS dispensing data for September 2026](https://pharmosphere.co.uk/pharmacies/area/cardiff-and-vale-uni), using the position of each postcode. We found no match for these 16:
+  - Allied, Fairwater (CF5 3HR), though a Fairwater Pharmacy is mapped 400 metres away
+  - Bainbridge (CF5 3JX)
+  - Hopwoods, Llanedeyrn (CF23 9PL)
+  - Insync, Heath (CF14 6PE) and Thornhill (CF14 9BB)
+  - Knights, Caerau Lane (CF5 5HQ) and Wedal Road (CF14 3QX)
+  - Lakeside (CF23 6DZ)
+  - M W Phillips, Gabalfa (CF14 3NY) and Tremorfa (CF24 2LU)
+  - Tesco, Western Avenue (CF14 3AT)
+  - Tongwynlais (CF15 7LF)
+  - Well, Pentwyn (CF23 7EY), Rumney (CF3 1RR) and CF3 3EA
+  - Woodville Road (CF24 4EB)
+- **Pharmacies we are unsure of:** the Boots in Grand Arcade is mapped as dispensing prescriptions but has no match in the NHS data. We still count it. Three places are still named Lloyds. Each is close to a listed pharmacy, so we count them under the old name.
 - **Primary schools:** 38 schools with unclear names were checked one by one against published lists. Only state primaries count. Private, special and nursery schools don't.
 - **Other types** haven't been compared with an official list.
 
-Where a place is missing, nearby spots score lower than they should.
+Where a place is missing, nearby spots score lower than they should. For example, Justin Close shows 20 minutes to a pharmacy because Lakeside Pharmacy is missing. A correction can only change how a mapped place is counted, so these need adding to OpenStreetMap.
 
 ## Known limits
 
 - Hills are ignored.
 - Schools and parks are timed to the edge of their grounds, so the entrance may be a few minutes further.
-- Each result covers a 50-metre square. Streets sharing a square share a result, even if one has a quicker way out.
+- The colours show what is typical in each 25-metre square. Select a spot for the times from its street.
+- A spot uses the nearest street, and prefers a named one if an unnamed path is about as close. Where two named streets are side by side, it can pick the wrong one, so the details name the street used.
 - One [Spar](https://www.openstreetmap.org/way/178017578) is left out. It is in a motorway services, which isn't meant to be reached on foot.
 
 ## Size and speed
 
-The Cardiff file has 52,823 scored squares, and takes 3.9 MB, or 0.5 MB as downloaded by a visitor. Water and land with no path nearby are left out (6,848 squares). A build takes about 30 seconds plus downloads.
+The overview has 211,361 scored squares and takes 3.8 MB, or 0.9 MB as downloaded by a visitor. Times along every street take another 4.7 MB (1.3 MB downloaded) and load afterwards. Water and land with no path nearby are left out (27,351 squares). Calculating takes about 10 seconds, and a whole build under 30 seconds plus downloads.
 
-Changing the walking time takes about 50 milliseconds of work on a laptop. A phone four to six times slower would take up to about 0.3 seconds, within our half-second limit. This is an estimate, and hasn't been tried on a real phone.
+We timed changing the walking time in a phone-sized browser window with the processor slowed down:
+
+| Slowdown | Stands in for | Slowest of 7 changes |
+|---|---|---|
+| None | Laptop | 0.06 seconds |
+| 4 times | Mid-range phone | 0.44 seconds |
+| 6 times | Older phone | 1.04 seconds |
+
+Our limit is half a second on a mid-range phone, so there is little to spare. It hasn't been tried on a real phone.
 
 ## Colours
 

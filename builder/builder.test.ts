@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Config } from '../core/config.ts';
-import { latestDataset, parseIndex } from '../core/dataset.ts';
+import { latestDataset, parseDataset, parseIndex, parseStreets } from '../core/dataset.ts';
 import { node, squareBoundary, way } from '../core/testing/fixtures.ts';
 import { buildArea } from './build-area.ts';
 import { amenitySelectors, correctionSelectors, downloadArea, searchBox } from './download.ts';
@@ -109,6 +109,19 @@ test('keeps earlier dates and marks the newest', async () => {
   for (const { path } of index.datasets) await readFile(join(folder, 'data', path));
 });
 
+test('a rebuild that stops part-way leaves the current results usable', async () => {
+  await buildArea(config(), 'town', options(service('2026-12-26').fetch));
+  const before = await readIndex();
+  const { path, streets } = before.datasets[0]!;
+  const read = async (file: string) => JSON.parse(await readFile(join(folder, 'data', file), 'utf8'));
+  const dataset = parseDataset(await read(path));
+  expect(parseStreets(await read(streets!), dataset).streets).not.toHaveLength(0);
+  // A folder in the way makes saving the dataset fail, after its streets were saved.
+  await mkdir(join(folder, 'data/town/walk-average/2027-06-01.json/x'), { recursive: true });
+  await expect(buildArea(config(), 'town', options(service('2027-06-01').fetch))).rejects.toThrow();
+  expect(await readIndex()).toEqual(before);
+});
+
 test('a failed build changes nothing', async () => {
   await buildArea(config(), 'town', options(service().fetch));
   const before = await readIndex();
@@ -123,7 +136,7 @@ test('a failed build changes nothing', async () => {
 test('a known place with the wrong result stops the build', async () => {
   const wrong = config();
   wrong.areas[0]!.checks = [{ name: 'Far corner', point: [0.0085, 0.0005], type: 'shop', maxMinutes: 5 }];
-  await expect(buildArea(wrong, 'town', options(service().fetch))).rejects.toThrow('"Far corner" is 10 minutes from shop, but should be at most 5');
+  await expect(buildArea(wrong, 'town', options(service().fetch))).rejects.toThrow('"Far corner" is 11 minutes from shop, but should be at most 5');
   wrong.areas[0]!.checks = [{ name: 'Near corner', point: [0.0005, 0.0005], type: 'shop', minMinutes: 8 }];
   await expect(buildArea(wrong, 'town', options(service().fetch))).rejects.toThrow('should be at least 8');
 });

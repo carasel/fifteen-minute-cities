@@ -1,15 +1,14 @@
 import type { Area, Config, LonLat, Profile } from './config.ts';
-import { type Cell, type Dataset, FORMAT_VERSION, MAX_MINUTES } from './dataset.ts';
-import { distanceToSegment, isInside, joinRings, type Point, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
+import { type Cell, type Dataset, FORMAT_VERSION, MAX_MINUTES, type Streets } from './dataset.ts';
+import { crossingsAt, distance, distanceToSegment, isInside, joinRings, type Point, PointIndex, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
 import { displayName, matchPlaces } from './matching.ts';
 import { type Arrival, findNearest, type NearestResult } from './nearest.ts';
-import { buildNetwork, costFor, metresPerSecond, type Network } from './network.ts';
+import { buildNetwork, costFor, MAX_LINK_METRES, metresPerSecond, type Network } from './network.ts';
 import { type OsmElement, osmRef, outlineOf, positionOf } from './osm.ts';
+import { JOIN_METRES, nearestStreet } from './streets.ts';
 
-/** Small enough that neighbouring cul-de-sacs, minutes apart on foot, rarely share a cell. */
-export const CELL_METRES = 50;
-/** A cell further than this from any usable street is not scored. */
-export const JOIN_METRES = 150;
+/** Small enough that parallel streets rarely share a cell on the overview. */
+export const CELL_METRES = 25;
 /** Reaching a street this close to the edge of a park counts as arriving. */
 export const EDGE_METRES = 30;
 /** A place further than this from any usable street cannot be reached. */
@@ -61,29 +60,34 @@ export function arrivalsAt(
   return joined ? [{ point: joined.index, place, seconds: joined.metres / speed }] : [];
 }
 
-/**
- * Where people in a cell set off from: every street point inside it, or the
- * nearest one if it has none. Using only the point nearest the middle would let
- * one side street stand in for a whole cell, which goes wrong around cul-de-sacs.
- */
-function startsIn(centre: Point, network: Network, speed: number, cellMetres: number): { point: number; seconds: number }[] {
-  const half = cellMetres / 2;
-  const [x, y] = centre;
-  const inside = [...network.index.inBox([x - half, y - half, x + half, y + half])];
-  if (inside.length > 0) return inside.map((point) => ({ point, seconds: 0 }));
-  const joined = network.index.nearest(centre, JOIN_METRES);
-  return joined ? [{ point: joined.index, seconds: joined.metres / speed }] : [];
+/** Points about every 15 metres along each street. Bends have many points close together, so skip most of those. */
+function thin(points: readonly number[], network: Network): number[] {
+  const at = (i: number) => network.points[points[i] as number] as Point;
+  const kept: number[] = [];
+  let last = 0;
+  points.forEach((point, i) => {
+    const isEnd = i === 0 || i === points.length - 1;
+    if (!isEnd && distance(at(last), at(i + 1)) <= MAX_LINK_METRES) return;
+    kept.push(point);
+    last = i;
+  });
+  return kept;
 }
 
 /** The middle (median) trip from a cell, which keeps the time and the place it leads to together. */
-function typicalTrip(starts: { point: number; seconds: number }[], result: NearestResult) {
-  const trips = starts
-    .map(({ point, seconds }) => ({
-      seconds: seconds + (result.seconds[point] as number),
-      place: result.place[point] as number,
-    }))
-    .sort((a, b) => (a.seconds === b.seconds ? 0 : a.seconds - b.seconds));
-  return trips[Math.floor((trips.length - 1) / 2)] as { seconds: number; place: number };
+function typicalTrip(starts: readonly number[], seconds: number, result: NearestResult) {
+  const sorted = [...starts].sort((a, b) => {
+    const [first, second] = [result.seconds[a] as number, result.seconds[b] as number];
+    return first === second ? 0 : first - second;
+  });
+  const middle = sorted[Math.floor((sorted.length - 1) / 2)] as number;
+  return toMinutes(seconds + (result.seconds[middle] as number), result.place[middle] as number);
+}
+
+/** Rounds once, here, so that every score and label agrees. */
+function toMinutes(seconds: number, place: number): { minutes: number | null; place: number | null } {
+  const minutes = Math.round(seconds / 60);
+  return minutes <= MAX_MINUTES ? { minutes, place } : { minutes: null, place: null };
 }
 
 /** Turns raw map data into a dataset. Uses no files or network, so it can run in a browser. */
@@ -92,8 +96,8 @@ export function calculateArea(
   config: Pick<Config, 'types' | 'corrections'>,
   area: Area,
   profile: Profile,
-  details: { buildDate: string; rulesFingerprint: string; cellMetres?: number },
-): { dataset: Dataset; report: Report } {
+  details: { buildDate: string; buildId: string; rulesFingerprint: string; cellMetres?: number },
+): { dataset: Dataset; streets: Streets; report: Report } {
   const rings = joinRings(outlineOf(data.boundary));
   if (rings.length === 0) throw new Error(`No boundary was found for ${area.label}.`);
   const all = rings.flat();
@@ -142,34 +146,88 @@ export function calculateArea(
   const cellMetres = details.cellMetres ?? CELL_METRES;
   const step = projection.degreesPerMetre.map((d) => d * cellMetres) as LonLat;
   const origin: LonLat = [west + step[0] / 2, south + step[1] / 2];
-  const cells: Cell[] = [];
-  for (let row = 0; origin[1] + row * step[1] <= north; row++)
-    for (let column = 0; origin[0] + column * step[0] <= east; column++) {
-      const centre = projection.toMetres([origin[0] + column * step[0], origin[1] + row * step[1]]);
-      if (!isInside(centre, boundary)) continue;
-      const starts = startsIn(centre, network, speed, cellMetres);
-      if (starts.length === 0) {
-        report.unscoredCells++;
-        continue;
-      }
-      const typical = results.map((result) => typicalTrip(starts, result));
-      const minutes = typical.map(({ seconds }) => {
-        const total = Math.round(seconds / 60);
-        return total <= MAX_MINUTES ? total : null;
-      });
-      const nearest = typical.map(({ place }, i) => (minutes[i] === null ? null : place));
-      cells.push([column, row, minutes, nearest]);
-    }
+  const originMetres = projection.toMetres(origin);
 
-  // Keep only the places that some cell refers to.
-  const used = [...new Set(cells.flatMap(([, , , nearest]) => nearest.filter((p) => p !== null)))].sort((a, b) => a - b);
+  // Every street as a list of evenly spaced points, all in one list so that they can be searched.
+  const along: { point: number; street: number }[] = network.streets.flatMap(({ points }, street) =>
+    thin(points, network).map((point) => ({ point, street })),
+  );
+  const positions = along.map(({ point }) => network.points[point] as Point);
+  const isNamed = (i: number) => network.streets[along[i]?.street as number]?.name !== null;
+  const index = new PointIndex(positions);
+
+  const cellOf = ([x, y]: Point): [number, number] => [
+    Math.round((x - originMetres[0]) / cellMetres),
+    Math.round((y - originMetres[1]) / cellMetres),
+  ];
+  const inCell = new Map<string, number[]>();
+  positions.forEach((position, i) => {
+    const key = cellOf(position).join(',');
+    const list = inCell.get(key);
+    if (list) list.push(i);
+    else inCell.set(key, [i]);
+  });
+
+  const cells: Cell[] = [];
+  /** Blocks 150 metres across that touch the area, for deciding which streets are worth keeping. */
+  const nearArea = new Set<string>();
+  const block = (metres: number) => Math.floor(metres / JOIN_METRES);
+  for (let row = 0; origin[1] + row * step[1] <= north; row++) {
+    const y = originMetres[1] + row * cellMetres;
+    const crossings = crossingsAt(y, boundary);
+    for (let column = 0; origin[0] + column * step[0] <= east; column++) {
+      const x = originMetres[0] + column * cellMetres;
+      if (crossings.filter((crossing) => crossing <= x).length % 2 === 0) continue;
+      nearArea.add(`${block(x)},${block(y)}`);
+      let starts = inCell.get(`${column},${row}`) ?? [];
+      let seconds = 0;
+      if (starts.length === 0) {
+        const joined = nearestStreet([x, y], positions, index, isNamed);
+        if (!joined) {
+          report.unscoredCells++;
+          continue;
+        }
+        starts = [joined.index];
+        seconds = joined.metres / speed;
+      }
+      const named = starts.filter(isNamed);
+      const from = (named.length > 0 ? named : starts).map((i) => along[i]?.point as number);
+      const typical = results.map((result) => typicalTrip(from, seconds, result));
+      cells.push([column, row, typical.map((t) => t.minutes), typical.map((t) => t.place)]);
+    }
+  }
+
+  // Streets just outside still matter, as they can be the nearest to a spot inside.
+  const isNearArea = ([x, y]: Point) =>
+    [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => nearArea.has(`${block(x) + i},${block(y) + j}`)));
+  const byName = new Map<string | null, Streets['streets'][number]['points']>();
+  along.forEach(({ point, street }, i) => {
+    const [x, y] = positions[i] as Point;
+    if (!isNearArea([x, y])) return;
+    const trips = results.map((result) => toMinutes(result.seconds[point] as number, result.place[point] as number));
+    const name = network.streets[street]?.name ?? null;
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name)?.push([
+      Math.round(x - originMetres[0]),
+      Math.round(y - originMetres[1]),
+      trips.map((t) => t.minutes),
+      trips.map((t) => t.place),
+    ]);
+  });
+  const streets = [...byName].map(([name, points]) => ({ name, points }));
+
+  // Keep only the places that some cell or street refers to.
+  const entries = [...cells, ...streets.flatMap((street) => street.points)];
+  const used = [...new Set(entries.flatMap(([, , , nearest]) => nearest.filter((p) => p !== null)))].sort((a, b) => a - b);
   const renumbered = new Map(used.map((place, i) => [place, i]));
-  for (const cell of cells) cell[3] = cell[3].map((p) => (p === null ? null : (renumbered.get(p) as number)));
+  for (const entry of entries) entry[3] = entry[3].map((p) => (p === null ? null : (renumbered.get(p) as number)));
 
   return {
     report,
+    streets: { formatVersion: FORMAT_VERSION, buildId: details.buildId, streets },
     dataset: {
       formatVersion: FORMAT_VERSION,
+      buildId: details.buildId,
       area: { id: area.id, label: area.label, boundary: rings.map((ring) => ring.map((p) => p.map(round6) as LonLat)) },
       profile: { id: profile.id, label: profile.label, speedKmh: profile.speedKmh },
       sourceDate: data.sourceDate,

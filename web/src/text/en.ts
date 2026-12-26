@@ -54,6 +54,8 @@ export const en = {
     openPlace: (place: string) => `${place} on OpenStreetMap`,
     notScored: 'This spot has no score, because there’s no public street or path close by. It may be water, farmland or private land.',
     outside: (area: string) => `This spot is outside ${area}, so it has no score.`,
+    street: (name: string | null) => (name ? `Walking from ${name}` : 'Walking from an unnamed path or road'),
+    otherStreet: 'Not the street you meant? Select a spot closer to it, as streets side by side can have very different routes.',
     typical: (metres: number) => `Times are typical for the ${metres}-metre square around this spot. Your own street may differ by a few minutes.`,
     wrong: 'Something wrong or missing?',
     wrongHelp: (date: string) =>
@@ -67,7 +69,7 @@ export const en = {
     close: 'Close',
     walkingTitle: 'Walking times',
     walking: (speed: number, cell: number) =>
-      `We divide the city into ${cell}-metre squares. From the streets in each one, we work out the walk along real streets and paths to the nearest place of each type, at an average pace of ${speed} km/h (about 1.2 km in 15 minutes).`,
+      `From points along every street, we work out the walk along real streets and paths to the nearest place of each type, at an average pace of ${speed} km/h (about ${Math.round(speed * 2.5) / 10} km in 15 minutes). When you select a spot, we use the street closest to it, and choose a named street over an unnamed path if they are about as close. The map’s colours show what is typical in each ${cell}-metre square.`,
     countsTitle: 'What counts',
     counts: {
       groceries: 'Any supermarket, convenience store, greengrocer or frozen food shop, plus a few general shops that sell groceries, such as Home Bargains.',

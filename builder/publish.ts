@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { type Dataset, type DatasetIndex, FORMAT_VERSION, parseDataset, parseIndex } from '../core/dataset.ts';
+import { type Dataset, type DatasetIndex, emptyIndex, packDataset, packStreets, parseIndex, type Streets } from '../core/dataset.ts';
 
 /** Writes beside the target and then swaps, so a crash never leaves half a file. */
 async function replaceFile(path: string, text: string) {
@@ -34,25 +34,31 @@ async function readIndex(path: string): Promise<DatasetIndex> {
   try {
     text = await readFile(path, 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { formatVersion: FORMAT_VERSION, datasets: [] };
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyIndex();
     throw error;
   }
   return parseIndex(JSON.parse(text));
 }
 
-/** Saves a checked dataset next to earlier ones and lists it in the index. */
-export async function publish(dataset: Dataset, folder: string): Promise<{ path: string; bytes: number }> {
-  parseDataset(dataset);
+/**
+ * Saves a checked dataset next to earlier ones and lists it in the index.
+ * The index comes last, so nothing points to files that are not there. If a
+ * rebuild stops between the two files, the map notices and uses only the dataset.
+ */
+export async function publish(dataset: Dataset, streets: Streets, folder: string): Promise<{ path: string; bytes: number }> {
   const indexFile = join(folder, 'index.json');
   const index = await readIndex(indexFile);
   const { area, profile, sourceDate } = dataset;
   const path = `${area.id}/${profile.id}/${sourceDate}.json`;
-  const text = JSON.stringify(dataset);
+  const streetsPath = `${area.id}/${profile.id}/${sourceDate}.streets.json`;
+  const text = JSON.stringify(packDataset(dataset));
+  const streetsText = JSON.stringify(packStreets(streets, dataset.types.length));
+  await replaceFile(join(folder, streetsPath), streetsText);
   await replaceFile(join(folder, path), text);
   const datasets = [
     ...index.datasets.filter((d) => d.path !== path),
-    { area: area.id, profile: profile.id, sourceDate, path },
+    { area: area.id, profile: profile.id, sourceDate, path, streets: streetsPath },
   ].sort((a, b) => a.path.localeCompare(b.path));
-  await replaceFile(indexFile, `${JSON.stringify({ formatVersion: FORMAT_VERSION, datasets }, null, 2)}\n`);
-  return { path, bytes: Buffer.byteLength(text) };
+  await replaceFile(indexFile, `${JSON.stringify({ ...index, datasets }, null, 2)}\n`);
+  return { path, bytes: Buffer.byteLength(text) + Buffer.byteLength(streetsText) };
 }

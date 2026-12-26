@@ -42,6 +42,16 @@ export function isInside([x, y]: Point, outline: readonly Segment[]): boolean {
   return inside;
 }
 
+/**
+ * Where a horizontal line crosses an outline, from west to east. Points between the
+ * first and second crossing are inside, and so on. Much quicker than testing each point.
+ */
+export const crossingsAt = (y: number, outline: readonly Segment[]): number[] =>
+  outline
+    .filter(([[, ay], [, by]]) => ay > y !== by > y)
+    .map(([[ax, ay], [bx, by]]) => ((bx - ax) * (y - ay)) / (by - ay) + ax)
+    .sort((a, b) => a - b);
+
 export const isInsideRings = (position: LonLat, rings: readonly (readonly LonLat[])[]) =>
   isInside(position, rings.flatMap((ring) => segmentsOf(ring)));
 

@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { LonLat } from '../../core/config.ts';
-import { smallDataset } from '../../core/testing/fixtures.ts';
+import type { Streets } from '../../core/dataset.ts';
+import { createLookup } from '../../core/streets.ts';
+import { smallDataset, smallStreets } from '../../core/testing/fixtures.ts';
 import { App, Explorer } from './App.tsx';
-import { type City, defaultSet, lookUp, prepareCity } from './data.ts';
+import { type City, defaultSet, prepareCity, spotAt } from './data.ts';
 import type { MapProblem } from './map/MapView.tsx';
 import { en, type Text } from './text/en.ts';
 import { TextContext } from './text/index.ts';
@@ -38,9 +40,10 @@ const slide = (minutes: number) => {
 };
 
 test('looks up scored, unscored and outside spots', () => {
-  expect(lookUp(city(), GOOD)).toMatchObject({ kind: 'scored', times: [3, 15] });
-  expect(lookUp(city(), UNSCORED).kind).toBe('not-scored');
-  expect(lookUp(city(), OUTSIDE).kind).toBe('outside');
+  const look = (at: LonLat) => spotAt(city(), createLookup(smallDataset(), null), at);
+  expect(look(GOOD)).toMatchObject({ kind: 'scored', times: [3, 15], street: null });
+  expect(look(UNSCORED).kind).toBe('not-scored');
+  expect(look(OUTSIDE).kind).toBe('outside');
 });
 
 test('the default set is the agreed everyday eight', () => {
@@ -91,6 +94,26 @@ test('details name each place, link to it and say whether it is in reach', async
   expect(within(shop!).getByRole('link').getAttribute('href')).toBe('https://www.openstreetmap.org/node/1');
   expect(park!.textContent).toContain('Over 60 min');
   expect(screen.getByText(/as it was on 26 December 2026/)).toBeTruthy();
+});
+
+test('uses the square until street times arrive, then names the street', async () => {
+  let arrive = (() => {}) as (streets: Streets) => void;
+  const waiting = { ...city(), loadStreets: () => new Promise<Streets>((done) => (arrive = done)) };
+  render(<Explorer city={waiting} />);
+  await waitFor(() => pick(GOOD));
+  expect(await screen.findByText(/typical for the 100-metre square/)).toBeTruthy();
+  expect(screen.getByText('3 min')).toBeTruthy();
+  arrive(smallStreets());
+  expect(await screen.findByText('Walking from High Street')).toBeTruthy();
+  expect(screen.getByText('2 min')).toBeTruthy();
+});
+
+test('keeps working from squares if street times fail to load', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<Explorer city={{ ...city(), loadStreets: () => Promise.reject(new Error('offline')) }} />);
+  await waitFor(() => pick(GOOD));
+  expect(await screen.findByText(/typical for the 100-metre square/)).toBeTruthy();
+  expect(screen.getByText('2 of 2')).toBeTruthy();
 });
 
 test('spots without a score are explained, never shown as zero', async () => {

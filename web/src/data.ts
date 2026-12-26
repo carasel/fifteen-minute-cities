@@ -1,26 +1,25 @@
 import type { AmenitySet, LonLat } from '../../core/config.ts';
 import { amenitySetSchema } from '../../core/config.ts';
-import { type Cell, cellAt, type Dataset, latestDataset, parseDataset, parseIndex } from '../../core/dataset.ts';
-import { isInsideRings } from '../../core/geometry.ts';
+import { type Cell, type Dataset, latestDataset, parseDataset, parseIndex, parseStreets, type Streets } from '../../core/dataset.ts';
 import type { Minutes } from '../../core/scoring.ts';
+import type { SpotLookup } from '../../core/streets.ts';
 import rawSets from '../../config/amenity-sets.json';
 
-/** A dataset together with quick ways to look things up in it. */
+/** A dataset, and how the active set of amenities reads it. */
 export interface City {
   dataset: Dataset;
   set: AmenitySet;
   /** Where each amenity type of the active set sits in the dataset's lists. */
   columns: number[];
-  cells: Map<string, Cell>;
+  /** Fetches street-level times, which arrive after the overview. Missing for datasets without them. */
+  loadStreets?: (signal: AbortSignal) => Promise<Streets>;
 }
-
-const key = (column: number, row: number) => `${column},${row}`;
 
 export function prepareCity(dataset: Dataset, set: AmenitySet): City {
   const columns = set.types.map((type) => dataset.types.indexOf(type));
   const missing = set.types.filter((_, i) => columns[i] === -1);
   if (missing.length > 0) throw new Error(`The dataset has no times for: ${missing.join(', ')}.`);
-  return { dataset, set, columns, cells: new Map(dataset.cells.map((cell) => [key(cell[0], cell[1]), cell])) };
+  return { dataset, set, columns };
 }
 
 export const defaultSet = (): AmenitySet => {
@@ -28,30 +27,40 @@ export const defaultSet = (): AmenitySet => {
   return sets.find((set) => set.default) as AmenitySet;
 };
 
+async function read(path: string, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal });
+  if (!response.ok) throw new Error(`${path} could not be loaded (${response.status}).`);
+  return response.json();
+}
+
 export async function loadCity(area: string, profile: string, signal?: AbortSignal): Promise<City> {
-  const read = async (path: string): Promise<unknown> => {
-    const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal });
-    if (!response.ok) throw new Error(`${path} could not be loaded (${response.status}).`);
-    return response.json();
-  };
-  const entry = latestDataset(parseIndex(await read('index.json')), area, profile);
+  const entry = latestDataset(parseIndex(await read('index.json', signal)), area, profile);
   if (!entry) throw new Error(`There are no results for ${area} yet.`);
-  return prepareCity(parseDataset(await read(entry.path)), defaultSet());
+  const city = prepareCity(parseDataset(await read(entry.path, signal)), defaultSet());
+  const { streets } = entry;
+  if (streets) city.loadStreets = async (stop) => parseStreets(await read(streets, stop), city.dataset);
+  return city;
 }
 
 export const timesIn = (city: City, cell: Cell): Minutes[] => city.columns.map((i) => cell[2][i] ?? null);
 
 export type Spot =
-  | { kind: 'scored'; at: LonLat; times: Minutes[]; places: (Dataset['places'][number] | null)[] }
+  | {
+      kind: 'scored';
+      at: LonLat;
+      times: Minutes[];
+      places: (Dataset['places'][number] | null)[];
+      /** The street the times are for, or null if they are typical of the square. */
+      street: { name: string | null } | null;
+    }
   | { kind: 'not-scored' | 'outside'; at: LonLat };
 
-export function lookUp(city: City, at: LonLat): Spot {
-  const { dataset, columns, cells } = city;
-  const cell = cells.get(key(...cellAt(dataset.grid, at)));
-  if (!cell) return { kind: isInsideRings(at, dataset.area.boundary) ? 'not-scored' : 'outside', at };
+export function spotAt({ dataset, columns }: City, lookUp: SpotLookup, at: LonLat): Spot {
+  const found = lookUp(at);
+  if (typeof found === 'string') return { kind: found, at };
   const places = columns.map((i) => {
-    const place = cell[3][i];
+    const place = found.nearest[i];
     return place === null || place === undefined ? null : (dataset.places[place] ?? null);
   });
-  return { kind: 'scored', at, times: timesIn(city, cell), places };
+  return { kind: 'scored', at, times: columns.map((i) => found.minutes[i] ?? null), places, street: found.street };
 }

@@ -6,7 +6,7 @@ import { type City, timesIn } from '../data.ts';
  * The results are drawn as one picture with a few pixels per cell, not thousands
  * of shapes. Recolouring is then quick on phones, however small the cells are.
  */
-const PIXELS = 3;
+const PIXELS = 2;
 
 const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const unmercator = (y: number) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90;
@@ -20,8 +20,9 @@ export interface Overlay {
 
 export function createOverlay(city: City): Overlay {
   const { grid, cells } = city.dataset;
-  const columns = Math.max(...cells.map((cell) => cell[0])) + 1;
-  const rows = Math.max(...cells.map((cell) => cell[1])) + 1;
+  // Not Math.max(...cells), which overflows with a whole city of cells.
+  const columns = cells.reduce((most, cell) => Math.max(most, cell[0]), 0) + 1;
+  const rows = cells.reduce((most, cell) => Math.max(most, cell[1]), 0) + 1;
   const [west, south] = [grid.origin[0] - grid.step[0] / 2, grid.origin[1] - grid.step[1] / 2];
   const [east, north] = [west + columns * grid.step[0], south + rows * grid.step[1]];
 
@@ -43,16 +44,28 @@ export function createOverlay(city: City): Overlay {
     paint(kind, limit) {
       if (!context) return;
       const colours = new Uint32Array(columns * rows); // 0 is see-through.
+      const known = new Map<number, number>(); // There are only a few different scores.
       for (const { index, times } of scored) {
-        const [r, g, b] = colourAt(shareFor(kind, times, limit));
-        colours[index] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+        const share = shareFor(kind, times, limit);
+        let colour = known.get(share);
+        if (colour === undefined) {
+          const [r, g, b] = colourAt(share);
+          colour = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+          known.set(share, colour);
+        }
+        colours[index] = colour;
       }
       const image = context.createImageData(canvas.width, canvas.height);
       const pixels = new Uint32Array(image.data.buffer);
       for (let y = 0; y < canvas.height; y++) {
+        const start = y * canvas.width;
+        if (y > 0 && rowAt[y] === rowAt[y - 1]) {
+          pixels.copyWithin(start, start - canvas.width, start);
+          continue;
+        }
         const row = (rowAt[y] as number) * columns;
-        for (let x = 0; x < canvas.width; x++)
-          pixels[y * canvas.width + x] = colours[row + Math.floor(x / PIXELS)] as number;
+        for (let column = 0; column < columns; column++)
+          pixels.fill(colours[row + column] as number, start + column * PIXELS, start + (column + 1) * PIXELS);
       }
       context.putImageData(image, 0, 0);
     },

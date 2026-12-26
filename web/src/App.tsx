@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LonLat } from '../../core/config.ts';
 import { UnsupportedFormatError } from '../../core/dataset.ts';
 import { DEFAULT_MINUTES } from '../../core/scoring.ts';
+import { createLookup } from '../../core/streets.ts';
 import type { ScoreKind } from './colours.ts';
 import { Controls } from './components/Controls.tsx';
 import { Method } from './components/Method.tsx';
 import { SearchBox } from './components/SearchBox.tsx';
 import { SpotDetails } from './components/SpotDetails.tsx';
-import { type City, loadCity, lookUp } from './data.ts';
+import { type City, loadCity, spotAt } from './data.ts';
 import { type MapProblem, MapView } from './map/MapView.tsx';
 import { createSearch } from './search/search.ts';
 import { settings } from './settings.ts';
@@ -50,7 +51,19 @@ export function Explorer({ city }: { city: City }) {
   const [selected, setSelected] = useState<LonLat | null>(null);
   const [mapProblem, setMapProblem] = useState<MapProblem | null>(null);
   const search = useMemo(() => createSearch(area), [area]);
-  const spot = useMemo(() => (selected ? lookUp(city, selected) : null), [city, selected]);
+  const [lookUp, setLookUp] = useState(() => createLookup(city.dataset, null));
+  const spot = useMemo(() => (selected ? spotAt(city, lookUp, selected) : null), [city, lookUp, selected]);
+  useEffect(() => {
+    const stop = new AbortController();
+    // Until these arrive, or if they never do, spots use the times of their square and say so.
+    city.loadStreets?.(stop.signal).then(
+      (streets) => setLookUp(() => createLookup(city.dataset, streets)),
+      (error: unknown) => {
+        if (!stop.signal.aborted) console.error(error);
+      },
+    );
+    return () => stop.abort();
+  }, [city]);
   const title = text.title(area.label);
   useEffect(() => void (document.title = title), [title]);
 
