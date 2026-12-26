@@ -1,0 +1,40 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Audience: members of the public, not planners. The owner directs and reviews
+  rather than writing code, so explain decisions in plain language.
+
+  Rules that every change must respect:
+  1. Store travel times in minutes, never pass/fail results. Scores are worked
+     out when the map is viewed, so thresholds and amenity sets stay adjustable.
+  2. Areas, amenity types, amenity sets and travel profiles are editable data.
+     Core code must not assume Cardiff, the UK, walking or 15 minutes.
+  3. Calculating data and displaying it are separate, joined only by a
+     documented, versioned dataset format.
+  4. Every dataset records its date and sources, and earlier dated results are
+     kept so that places can be compared over time.
+  5. Travel times may differ by direction. Never assume A to B equals B to A.
+  6. The calculation core must be able to run in a browser, not only on a
+     developer's computer.
+
+  Constraints:
+  - Running costs must stay at zero: static hosting, no server or database.
+    A change that needs either must say so and get the owner's agreement.
+  - Do not store personal data or send it anywhere unless the user asks for a
+    lookup.
+  - Interface text lives in one place so that Welsh can be added.
+  - Everything must work on phones, tablets and computers.
+
+  Expected later, so do not block them, but do not build them early: other
+  amenity sets, maps for any postcode or city, cycling, public transport,
+  slower and step-free profiles, hills, extra data layers, comparison over
+  time, and possibly user contributions.
+
+rules:
+  proposal:
+    - State what is out of scope.
+  design:
+    - Say which of the expected later additions the design makes harder, if any.
+  specs:
+    - Describe amenity access in terms of travel profiles and configured types, not Cardiff-specific behaviour.
