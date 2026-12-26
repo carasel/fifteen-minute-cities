@@ -40,7 +40,7 @@
 - [x] 6.4 Add a repeatable check of known places, starting with Albany Road being within 5 minutes of groceries and the middle of Silver Birch Close being at least 8 minutes from them, and verify the build fails if a check does
 - [x] 6.5 Compare at least 10 varied routes with an independent route planner, and record the differences and any fixes in `docs/validation.md`
 - [ ] 6.6 Compare Cardiff's GPs, pharmacies and public libraries with official lists, add corrections for wrong or outdated places, and record the gaps in `docs/validation.md`
-  - Still to do: compare pharmacies and GPs by name with current official lists. About 12 pharmacies are missing (see `docs/validation.md`).
+  - Libraries done. The rest moved to task 5.1 of `improve-spot-accuracy`.
 - [x] 6.7 For each of the eight types, change a category, a brand or name, and a single place in configuration only, and verify the matched places and the rules fingerprint change
 - [x] 6.8 Document the build command, and verify it works as written from a clean checkout
 
@@ -63,5 +63,5 @@
 - [x] 9.1 Walk through every feature at phone, tablet and computer sizes, down to 320 pixels wide, and verify there is no sideways scrolling and the selected spot stays visible
 - [x] 9.2 Verify search, time control and details by keyboard alone, and check the colour scale for common forms of colour blindness
 - [ ] 9.3 Measure recolouring on a simulated mid-range phone, and verify it completes within half a second
-  - Still to do: measure on a real or simulated phone. So far it is estimated from 50 ms on a laptop.
+  - Moved to task 5.2 of `improve-spot-accuracy`. So far it is estimated from 50 ms on a laptop.
 - [x] 9.4 Write a README explaining what the project is and how to run it, and verify the steps from a clean checkout

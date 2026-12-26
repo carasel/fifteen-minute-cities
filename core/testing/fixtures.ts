@@ -1,4 +1,4 @@
-import type { Dataset } from '../dataset.ts';
+import type { Dataset, Streets } from '../dataset.ts';
 import type { OsmElement } from '../osm.ts';
 
 /** Metres to degrees near 0,0, where a degree is the same size in both directions. */
@@ -41,7 +41,8 @@ export const squareBoundary = (x0: number, y0: number, x1: number, y1: number): 
 
 /** Two cells side by side. The first is well served and the second is not. */
 export const smallDataset = (): Dataset => ({
-  formatVersion: 1,
+  formatVersion: 2,
+  buildId: 'build',
   area: { id: 'testville', label: 'Testville', boundary: [[[0, 0], [0.003, 0], [0.003, 0.001], [0, 0.001], [0, 0]]] },
   profile: { id: 'walk-average', label: 'Average walking pace', speedKmh: 4.8 },
   sourceDate: '2026-12-26',
@@ -65,5 +66,15 @@ export const smallDataset = (): Dataset => ({
   cells: [
     [0, 0, [3, 15], [0, 1]],
     [1, 0, [18, null], [0, null]],
+  ],
+});
+
+/** One named street through the first cell of the small dataset, slightly quicker than the cell itself. */
+export const smallStreets = (): Streets => ({
+  formatVersion: 2,
+  buildId: 'build',
+  streets: [
+    { name: 'High Street', points: [[0, 0, [2, 14], [0, 1]]] },
+    { name: null, points: [[100, 0, [18, null], [0, null]]] },
   ],
 });

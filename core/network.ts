@@ -35,10 +35,12 @@ export interface Network {
   linkFrom: Uint32Array;
   linkSeconds: Float32Array;
   index: PointIndex;
+  /** Each usable street as the points along it, in order. */
+  streets: { name: string | null; points: number[] }[];
 }
 
-/** Long streets are split so that a cell can join them partway along. */
-const MAX_LINK_METRES = 30;
+/** Long streets are split so that people can join them partway along. */
+export const MAX_LINK_METRES = 15;
 /** Separate scraps of path smaller than this share of the network are dropped, such as islands. */
 const MIN_SHARE = 0.01;
 
@@ -46,6 +48,7 @@ export function buildNetwork(ways: readonly OsmElement[], projection: Projection
   const ids = new Map<number, number>();
   const points: Point[] = [];
   const links: { from: number; to: number; seconds: number }[] = [];
+  const streets: Network['streets'] = [];
   const link = (from: number, to: number, seconds: number | null) => {
     if (seconds !== null) links.push({ from, to, seconds });
   };
@@ -54,11 +57,16 @@ export function buildNetwork(ways: readonly OsmElement[], projection: Projection
     if (way.type !== 'way' || !way.nodes || !way.geometry) continue;
     const tags = way.tags ?? {};
     if (cost(tags, 1, 'forward') === null && cost(tags, 1, 'backward') === null) continue;
+    const name = tags['name'] ?? null;
+    let street: number[] = [];
+    streets.push({ name, points: street });
     let previous: number | null = null;
     way.nodes.forEach((node, i) => {
       const position = way.geometry?.[i];
       if (!position) {
         previous = null;
+        street = [];
+        streets.push({ name, points: street });
         return;
       }
       let here = ids.get(node);
@@ -79,16 +87,21 @@ export function buildNetwork(ways: readonly OsmElement[], projection: Projection
           const to = piece === pieces ? here : points.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) - 1;
           link(from, to, forward);
           link(to, from, backward);
+          street.push(to);
           from = to;
         }
-      }
+      } else if (previous === null) street.push(here);
       previous = here;
     });
   }
-  return pack(points, links);
+  return pack(points, links, streets);
 }
 
-function pack(allPoints: Point[], allLinks: { from: number; to: number; seconds: number }[]): Network {
+function pack(
+  allPoints: Point[],
+  allLinks: { from: number; to: number; seconds: number }[],
+  allStreets: Network['streets'],
+): Network {
   // Group connected points, so that isolated scraps can be dropped.
   const group = Uint32Array.from(allPoints, (_, i) => i);
   const root = (i: number): number => {
@@ -125,5 +138,9 @@ function pack(allPoints: Point[], allLinks: { from: number; to: number; seconds:
     linkFrom[slot] = renumbered[from] as number;
     linkSeconds[slot] = seconds;
   }
-  return { points, linkStart, linkFrom, linkSeconds, index: new PointIndex(points) };
+  // A street's points are all connected, so either all of them were kept or none.
+  const streets = allStreets
+    .map(({ name, points: along }) => ({ name, points: along.map((i) => renumbered[i] as number).filter((i) => i !== -1) }))
+    .filter((street) => street.points.length > 0);
+  return { points, linkStart, linkFrom, linkSeconds, index: new PointIndex(points), streets };
 }

@@ -1,17 +1,22 @@
 import { expect, test } from 'vitest';
-import { cellAt, cellCentre, latestDataset, parseDataset, parseIndex, UnsupportedFormatError } from './dataset.ts';
+import { cellAt, cellCentre, latestDataset, packDataset, parseDataset, parseIndex, UnsupportedFormatError } from './dataset.ts';
 import { smallDataset } from './testing/fixtures.ts';
 
 test('accepts a valid dataset', () => {
-  expect(parseDataset(JSON.parse(JSON.stringify(smallDataset())))).toEqual(smallDataset());
+  expect(parseDataset(JSON.parse(JSON.stringify(packDataset(smallDataset()))))).toEqual(smallDataset());
 });
 
 test('rejects missing details', () => {
-  for (const field of ['area', 'profile', 'sourceDate', 'buildDate', 'sources', 'attribution', 'rules', 'types']) {
-    const raw: Record<string, unknown> = { ...smallDataset() };
+  for (const field of ['area', 'profile', 'sourceDate', 'buildDate', 'sources', 'attribution', 'rules', 'types', 'strips', 'minutes', 'nearest']) {
+    const raw = { ...(packDataset(smallDataset()) as Record<string, unknown>) };
     delete raw[field];
     expect(() => parseDataset(raw), field).toThrow('not valid');
   }
+});
+
+test('still reads format 1, which had no street-level times', () => {
+  const earlier = { ...smallDataset(), formatVersion: 1, buildId: undefined };
+  expect(parseDataset(earlier).cells).toEqual(smallDataset().cells);
 });
 
 test('rejects a format it does not know', () => {
@@ -22,10 +27,16 @@ test('rejects a format it does not know', () => {
 test('rejects cells that do not line up with the types or places', () => {
   const short = smallDataset();
   short.cells[0]![2].pop();
-  expect(() => parseDataset(short)).toThrow('Cell 0');
+  expect(() => parseDataset(packDataset(short))).toThrow('not valid');
   const dangling = smallDataset();
   dangling.cells[1]![3][0] = 7;
-  expect(() => parseDataset(dangling)).toThrow('Cell 1');
+  expect(() => parseDataset(packDataset(dangling))).toThrow('Cell 1');
+});
+
+test('rejects files that were cut short', () => {
+  const packed = packDataset(smallDataset()) as { strips: number[][] };
+  packed.strips.push([5, 0, 1]);
+  expect(() => parseDataset(packed)).toThrow('do not match its cells');
 });
 
 test('finds the cell at a position, and its centre', () => {

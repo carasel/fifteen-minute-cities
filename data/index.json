@@ -5,7 +5,8 @@
       "area": "cardiff",
       "profile": "walk-average",
       "sourceDate": "2026-12-26",
-      "path": "cardiff/walk-average/2026-12-26.json"
+      "path": "cardiff/walk-average/2026-12-26.json",
+      "streets": "cardiff/walk-average/2026-12-26.streets.json"
     }
   ]
 }

@@ -26,6 +26,9 @@ export function SpotDetails({ city, spot, limit, onClose }: { city: City; spot: 
         <p>{spot.kind === 'outside' ? text.spot.outside(dataset.area.label) : text.spot.notScored}</p>
       ) : (
         <>
+          <p className="street">
+            {spot.street ? text.spot.street(spot.street.name) : text.spot.typical(dataset.grid.sizeMetres)}
+          </p>
           <div className="scores">
             <p>
               <strong>{text.spot.reach(reachScore(spot.times, limit), spot.times.length)}</strong> {text.spot.reachLabel(limit)}
@@ -59,7 +62,7 @@ export function SpotDetails({ city, spot, limit, onClose }: { city: City; spot: 
               );
             })}
           </ul>
-          <p className="hint">{text.spot.typical(dataset.grid.sizeMetres)}</p>
+          {spot.street && <p className="hint">{text.spot.otherStreet}</p>}
           <details>
             <summary>{text.spot.wrong}</summary>
             <p>

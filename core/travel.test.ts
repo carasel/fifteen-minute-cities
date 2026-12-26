@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import rawProfiles from '../config/profiles.json';
 import { calculateArea, type AreaData } from './calculate.ts';
 import { parseConfig, type Profile } from './config.ts';
-import { parseDataset } from './dataset.ts';
+import { packDataset, parseDataset } from './dataset.ts';
 import { projectionAround } from './geometry.ts';
 import { type Arrival, findNearest } from './nearest.ts';
 import { buildNetwork, costFor, mayUse, type TravelCost } from './network.ts';
@@ -95,12 +95,12 @@ describe('a whole area', () => {
     ...over,
   });
   const run = (d: AreaData) =>
-    calculateArea(d, config, config.areas[0]!, walk, { buildDate: '2026-12-27', rulesFingerprint: 'f', cellMetres: 100 });
+    calculateArea(d, config, config.areas[0]!, walk, { buildDate: '2026-12-27', buildId: 'b', rulesFingerprint: 'f', cellMetres: 100 });
   const times = (d: AreaData, column: number, row: number) =>
     run(d).dataset.cells.find(([c, r]) => c === column && r === row)?.[2];
 
   test('produces a valid dataset', () => {
-    expect(() => parseDataset(JSON.parse(JSON.stringify(run(data()).dataset)))).not.toThrow();
+    expect(() => parseDataset(JSON.parse(JSON.stringify(packDataset(run(data()).dataset))))).not.toThrow();
   });
 
   test('uses amenities outside the boundary, with the place as evidence', () => {

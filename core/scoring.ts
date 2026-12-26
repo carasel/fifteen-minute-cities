@@ -11,8 +11,11 @@ export type Minutes = number | null;
 export const isWithin = (minutes: Minutes, limit: number) => minutes !== null && minutes <= limit;
 
 /** How many amenity types are within the chosen time. */
-export const reachScore = (times: readonly Minutes[], limit: number) =>
-  times.filter((minutes) => isWithin(minutes, limit)).length;
+export function reachScore(times: readonly Minutes[], limit: number): number {
+  let score = 0; // A plain loop, as the map does this for every cell each time the slider moves.
+  for (const minutes of times) if (isWithin(minutes, limit)) score++;
+  return score;
+}
 
 /** 0 to 100, averaged equally across types. The chosen time plays no part, on purpose. */
 export function closenessScore(times: readonly Minutes[]): number {
