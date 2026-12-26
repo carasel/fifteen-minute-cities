@@ -1,0 +1,8 @@
+[
+  {
+    "id": "everyday",
+    "label": "Everyday",
+    "default": true,
+    "types": ["groceries", "primary-school", "gp", "pharmacy", "park", "transit-stop", "eating-out", "library"]
+  }
+]

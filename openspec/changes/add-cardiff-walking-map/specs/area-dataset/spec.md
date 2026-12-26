@@ -18,7 +18,7 @@ The system SHALL build a dataset for any configured area with one documented com
 - **THEN** a dataset is produced without code changes
 
 ### Requirement: Even coverage
-The system SHALL divide an area into cells about 100 metres across, and SHALL mark cells away from any usable path as not scored.
+The system SHALL divide an area into cells about 50 metres across, and SHALL mark cells away from any usable path as not scored.
 
 #### Scenario: Open water
 - **WHEN** a cell lies in water with no path nearby

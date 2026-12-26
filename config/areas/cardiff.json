@@ -1,0 +1,34 @@
+{
+  "id": "cardiff",
+  "label": "Cardiff",
+  "osmRelation": 1625787,
+  "checks": [
+    {
+      "name": "Albany Road, by the shops",
+      "point": [
+        -3.167014,
+        51.493919
+      ],
+      "type": "groceries",
+      "maxMinutes": 5
+    },
+    {
+      "name": "Silver Birch Close, middle",
+      "point": [
+        -3.2064067,
+        51.5050628
+      ],
+      "type": "groceries",
+      "minMinutes": 8
+    },
+    {
+      "name": "Whitchurch Hub",
+      "point": [
+        -3.225441,
+        51.516038
+      ],
+      "type": "library",
+      "maxMinutes": 5
+    }
+  ]
+}

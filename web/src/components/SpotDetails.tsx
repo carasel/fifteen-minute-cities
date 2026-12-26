@@ -1,0 +1,77 @@
+import { useEffect, useRef } from 'react';
+import { MAX_MINUTES } from '../../../core/dataset.ts';
+import { closenessScore, isWithin, reachScore } from '../../../core/scoring.ts';
+import type { City, Spot } from '../data.ts';
+import { amenityName, useText } from '../text/index.ts';
+
+export function SpotDetails({ city, spot, limit, onClose }: { city: City; spot: Spot | null; limit: number; onClose(): void }) {
+  const text = useText();
+  const { dataset, set } = city;
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // On a phone the details sit below the map, so bring them into view.
+    if (spot && window.matchMedia?.('(max-width: 760px)').matches) section.current?.scrollIntoView({ block: 'start' });
+  }, [spot]);
+
+  if (!spot) return <p className="empty">{text.spot.hint}</p>;
+  return (
+    <section ref={section} className="spot" aria-live="polite">
+      <div className="row">
+        <h2>{text.spot.heading}</h2>
+        <button type="button" className="close" aria-label={text.spot.close} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {spot.kind !== 'scored' ? (
+        <p>{spot.kind === 'outside' ? text.spot.outside(dataset.area.label) : text.spot.notScored}</p>
+      ) : (
+        <>
+          <div className="scores">
+            <p>
+              <strong>{text.spot.reach(reachScore(spot.times, limit), spot.times.length)}</strong> {text.spot.reachLabel(limit)}
+            </p>
+            <p>
+              <strong>{text.spot.closeness(closenessScore(spot.times))}</strong> {text.spot.closenessLabel}
+            </p>
+          </div>
+          <ul className="places">
+            {set.types.map((type, i) => {
+              const minutes = spot.times[i] ?? null;
+              const place = spot.places[i];
+              const within = isWithin(minutes, limit);
+              const name = place?.name ?? text.spot.unnamed;
+              const label = dataset.rules.types.find((t) => t.id === type)?.label;
+              return (
+                <li key={type} className={within ? 'within' : 'beyond'}>
+                  <span className="mark" role="img" aria-label={within ? text.spot.within : text.spot.outOfReach}>
+                    {within ? '✓' : '–'}
+                  </span>
+                  <span className="what">
+                    {amenityName(text, type, label)}
+                    {place && (
+                      <a href={`https://www.openstreetmap.org/${place.osm}`} target="_blank" rel="noreferrer" aria-label={text.spot.openPlace(name)}>
+                        {name}
+                      </a>
+                    )}
+                  </span>
+                  <span className="minutes">{minutes === null ? text.spot.beyond(MAX_MINUTES) : text.spot.minutes(minutes)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="hint">{text.spot.typical(dataset.grid.sizeMetres)}</p>
+          <details>
+            <summary>{text.spot.wrong}</summary>
+            <p>
+              {text.spot.wrongHelp(text.date(dataset.sourceDate))}{' '}
+              <a href={`https://www.openstreetmap.org/#map=18/${spot.at[1].toFixed(5)}/${spot.at[0].toFixed(5)}`} target="_blank" rel="noreferrer">
+                {text.spot.wrongLink}
+              </a>
+              . {text.spot.wrongAfter}
+            </p>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}

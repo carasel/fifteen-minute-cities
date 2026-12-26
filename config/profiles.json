@@ -1,0 +1,22 @@
+[
+  {
+    "id": "walk-average",
+    "label": "Average walking pace",
+    "speedKmh": 4.8,
+    "highways": [
+      "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified",
+      "residential", "living_street", "service", "road", "pedestrian", "footway", "path", "steps", "track",
+      "bridleway", "cycleway", "corridor", "platform"
+    ],
+    "restrictedHighways": ["trunk", "trunk_link"],
+    "permittedBy": [
+      { "foot": ["yes", "designated", "permissive"] },
+      { "sidewalk": ["both", "left", "right", "yes"] },
+      { "sidewalk:both": ["yes"] },
+      { "sidewalk:left": ["yes"] },
+      { "sidewalk:right": ["yes"] }
+    ],
+    "closedBy": [{ "access": ["private", "no"] }, { "foot": ["private", "no"] }],
+    "reopenedBy": [{ "foot": ["yes", "designated", "permissive"] }]
+  }
+]
