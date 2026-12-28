@@ -18,6 +18,8 @@ Types are in `config/amenity-types.json`. Each can use any of these:
 | `include` | Also counts places by name, within some labels | `{"names": ["Home Bargains"], "tags": {"shop": ["variety_store"]}}` |
 | `exclude` | Leaves places out, written the same way as `include` | `{"contains": ["chiropody"]}` |
 
+`icon` names a picture in `web/src/icons`, without `.svg`. A type without one gets a plain dot. To add a picture, copy an existing file there and redraw it.
+
 `names` must match the whole name or brand. `contains` matches part of it. Labels are listed on the [OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Map_features).
 
 ## Correct a single place
@@ -42,7 +44,7 @@ The place's reference is in its OpenStreetMap address: `openstreetmap.org/node/1
 1. Add it to `config/amenity-types.json`:
 
    ```json
-   {"id": "dentist", "label": "Dentist", "categories": [{"amenity": ["dentist"]}]}
+   {"id": "dentist", "label": "Dentist", "icon": "cross", "categories": [{"amenity": ["dentist"]}]}
    ```
 
 2. Add its `id` to a set in `config/amenity-sets.json`. The map shows the set marked `"default": true`.

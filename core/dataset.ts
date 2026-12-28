@@ -47,7 +47,7 @@ const common = z.object({
   }),
   /** The order of amenity types in every cell. */
   types: z.array(z.string()).min(1),
-  places: z.array(z.object({ osm: z.string(), name: z.string().nullable(), at: lonLat })),
+  places: z.array(z.object({ osm: z.string(), name: z.string().nullable(), at: lonLat, address: z.string().optional() })),
 });
 
 /** [column, row, minutes per type, index in `places` per type]. Null means beyond the limit. */

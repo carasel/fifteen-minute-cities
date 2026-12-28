@@ -64,3 +64,20 @@ export function spotAt({ dataset, columns }: City, lookUp: SpotLookup, at: LonLa
   });
   return { kind: 'scored', at, times: columns.map((i) => found.minutes[i] ?? null), places, street: found.street };
 }
+
+/** The nearest place of one type, ready to mark on the map. */
+export interface NearbyPlace {
+  type: string;
+  icon: string | undefined;
+  place: Dataset['places'][number];
+  minutes: number;
+}
+
+export function nearbyPlaces({ dataset, set }: City, spot: Spot | null): NearbyPlace[] {
+  if (spot?.kind !== 'scored') return [];
+  return set.types.flatMap((type, i) => {
+    const [place, minutes] = [spot.places[i], spot.times[i]];
+    if (!place || minutes === null || minutes === undefined) return [];
+    return [{ type, icon: dataset.rules.types.find((t) => t.id === type)?.icon, place, minutes }];
+  });
+}

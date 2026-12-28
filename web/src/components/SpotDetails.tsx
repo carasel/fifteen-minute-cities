@@ -3,15 +3,26 @@ import { MAX_MINUTES } from '../../../core/dataset.ts';
 import { closenessScore, isWithin, reachScore } from '../../../core/scoring.ts';
 import type { City, Spot } from '../data.ts';
 import { amenityName, useText } from '../text/index.ts';
+import { Icon } from './Icon.tsx';
 
-export function SpotDetails({ city, spot, limit, onClose }: { city: City; spot: Spot | null; limit: number; onClose(): void }) {
+interface Props {
+  city: City;
+  spot: Spot | null;
+  limit: number;
+  /** Shows a type's nearest place on the map. Missing when there is no map, so names link out instead. */
+  onPlace: ((type: string) => void) | undefined;
+  onClose(): void;
+}
+
+export function SpotDetails({ city, spot, limit, onPlace, onClose }: Props) {
   const text = useText();
   const { dataset, set } = city;
   const section = useRef<HTMLElement>(null);
+  const at = spot?.at;
   useEffect(() => {
-    // On a phone the details sit below the map, so bring them into view.
-    if (spot && window.matchMedia?.('(max-width: 760px)').matches) section.current?.scrollIntoView({ block: 'start' });
-  }, [spot]);
+    // Start each spot from the top, which names its street. On a phone this also brings it up to the map.
+    if (at) section.current?.scrollIntoView?.({ block: 'start' });
+  }, [at]);
 
   if (!spot) return <p className="empty">{text.spot.hint}</p>;
   return (
@@ -43,15 +54,21 @@ export function SpotDetails({ city, spot, limit, onClose }: { city: City; spot: 
               const place = spot.places[i];
               const within = isWithin(minutes, limit);
               const name = place?.name ?? text.spot.unnamed;
-              const label = dataset.rules.types.find((t) => t.id === type)?.label;
+              const rules = dataset.rules.types.find((t) => t.id === type);
               return (
                 <li key={type} className={within ? 'within' : 'beyond'}>
                   <span className="mark" role="img" aria-label={within ? text.spot.within : text.spot.outOfReach}>
                     {within ? '✓' : '–'}
                   </span>
+                  <Icon name={rules?.icon} />
                   <span className="what">
-                    {amenityName(text, type, label)}
-                    {place && (
+                    {amenityName(text, type, rules?.label)}
+                    {place && onPlace && (
+                      <button type="button" className="link" aria-label={text.spot.showPlace(name)} onClick={() => onPlace(type)}>
+                        {name}
+                      </button>
+                    )}
+                    {place && !onPlace && (
                       <a href={`https://www.openstreetmap.org/${place.osm}`} target="_blank" rel="noreferrer" aria-label={text.spot.openPlace(name)}>
                         {name}
                       </a>
