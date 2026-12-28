@@ -119,6 +119,7 @@ export function Explorer({ city }: { city: City }) {
             kind={kind}
             limit={limit}
             selected={selected}
+            spot={spot}
             nearby={nearby}
             typeName={typeName}
             open={opened && open ? { at: opened.place.at, type: open.type, fit: open.fit } : null}

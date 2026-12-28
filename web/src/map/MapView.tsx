@@ -7,7 +7,7 @@ import type { LonLat } from '../../../core/config.ts';
 import { MAP_OPACITY, type ScoreKind } from '../colours.ts';
 import { isWithin } from '../../../core/scoring.ts';
 import { iconSvg } from '../components/Icon.tsx';
-import type { City, NearbyPlace } from '../data.ts';
+import type { City, NearbyPlace, Spot } from '../data.ts';
 import { settings } from '../settings.ts';
 import { useText } from '../text/index.ts';
 import { outlineNames } from './names.ts';
@@ -24,6 +24,8 @@ interface Props {
   kind: ScoreKind;
   limit: number;
   selected: LonLat | null;
+  /** What was found at `selected`. */
+  spot: Spot | null;
   nearby: readonly NearbyPlace[];
   typeName(type: string): string;
   /** The place whose label is open. */
@@ -68,7 +70,7 @@ function labelOffset([x, y]: Pixels) {
   };
 }
 
-export function MapView({ city, kind, limit, selected, nearby, typeName, open, label, onSelect, onOpen, onProblem }: Props) {
+export function MapView({ city, kind, limit, selected, spot, nearby, typeName, open, label, onSelect, onOpen, onProblem }: Props) {
   const text = useText();
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
@@ -143,8 +145,9 @@ export function MapView({ city, kind, limit, selected, nearby, typeName, open, l
     };
   }, [city, overlay]);
 
+  useEffect(() => overlay.paint(kind, limit), [overlay, kind, limit]);
+  useEffect(() => overlay.select(spot?.kind === 'scored' ? spot : null), [overlay, spot]);
   useEffect(() => {
-    overlay.paint(kind, limit);
     const source = map?.getSource<CanvasSource>('results');
     if (!map || !source) return;
     // A still canvas is only read again while it is "playing".
@@ -153,7 +156,7 @@ export function MapView({ city, kind, limit, selected, nearby, typeName, open, l
     map.once('render', rest);
     map.triggerRepaint();
     return () => void map.off('render', rest);
-  }, [map, overlay, kind, limit]);
+  }, [map, overlay, kind, limit, spot]);
 
   useEffect(() => {
     if (!map || !selected) return;

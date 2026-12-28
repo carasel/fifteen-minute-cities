@@ -73,3 +73,14 @@ The system SHALL keep street and place names on the map legible over every colou
 #### Scenario: Name wider than its street
 - **WHEN** a street's name is taller than the street is drawn, over the darkest colour
 - **THEN** every letter is fully visible against its surroundings
+
+### Requirement: The map agrees with the selected spot
+While a spot is selected, the system SHALL colour the square around it by the spot's own result, and SHALL restore the square's usual colour when the spot is no longer selected.
+
+#### Scenario: Spot near a boundary
+- **WHEN** a person selects a spot whose own street has 7 types within reach, in a square where 8 is typical
+- **THEN** the details say 7 and the square under the pin has the colour for 7
+
+#### Scenario: Choosing another spot
+- **WHEN** a person then selects a spot in another square
+- **THEN** the first square returns to the colour for 8
