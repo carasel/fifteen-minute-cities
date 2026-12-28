@@ -6,7 +6,7 @@ How far to trust the results of 28 December 2026 for Cardiff and the Vale of Gla
 
 ## Where scores could mislead
 
-These are true in every area, but matter most in the countryside. The map says so too: briefly under the map colours, beside the park and bus results, and in full under "How this works".
+These are true in every area, but matter most in the countryside. The map says so too: briefly under the map settings, beside the park and bus results, and in full under "How this works".
 
 | Caution | Evidence | Example in the Vale |
 |---|---|---|

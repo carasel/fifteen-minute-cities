@@ -46,7 +46,7 @@ export const en = {
   },
   time: { label: 'Walking time', value: (minutes: number) => `${minutes} minutes` },
   score: {
-    heading: 'Map colours',
+    heading: 'What the map shows',
     label: 'Colour the map by',
     reach: 'Places in reach',
     closeness: 'Closeness',
