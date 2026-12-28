@@ -7,6 +7,8 @@ export interface OsmElement {
   tags?: Record<string, string>;
   lat?: number;
   lon?: number;
+  /** Given instead of an outline when only a rough position was asked for. */
+  center?: { lat: number; lon: number };
   /** Way only: node ids, matching `geometry` one for one. */
   nodes?: number[];
   geometry?: ({ lat: number; lon: number } | null)[];
@@ -32,6 +34,7 @@ export function outlineOf(element: OsmElement): LonLat[][] {
 /** One representative position, or null if the element has none. */
 export function positionOf(element: OsmElement): LonLat | null {
   if (element.lon !== undefined && element.lat !== undefined) return [element.lon, element.lat];
+  if (element.center) return [element.center.lon, element.center.lat];
   const points = outlineOf(element).flat();
   if (points.length === 0) return null;
   const lons = points.map((p) => p[0]);

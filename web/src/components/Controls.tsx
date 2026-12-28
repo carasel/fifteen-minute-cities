@@ -7,11 +7,15 @@ interface Props {
   kind: ScoreKind;
   limit: number;
   types: number;
+  /** Whether squares away from homes are left uncoloured. */
+  onlyHomes: boolean;
   onKind(kind: ScoreKind): void;
   onLimit(limit: number): void;
+  /** Opens the full list of cautions. */
+  onCautions(): void;
 }
 
-export function Controls({ kind, limit, types, onKind, onLimit }: Props) {
+export function Controls({ kind, limit, types, onlyHomes, onKind, onLimit, onCautions }: Props) {
   const text = useText();
   const id = useId();
   return (
@@ -47,14 +51,20 @@ export function Controls({ kind, limit, types, onKind, onLimit }: Props) {
             </label>
           ))}
         </div>
-        <p className="hint">{kind === 'reach' ? text.score.reachHint(types, limit) : text.score.closenessHint} {text.legend.notScored}</p>
+        <p className="hint">{kind === 'reach' ? text.score.reachHint(types, limit) : text.score.closenessHint} {onlyHomes ? text.legend.notScoredHomes : text.legend.notScored}</p>
       </fieldset>
+      <p className="caution">
+        {text.caution.short}{' '}
+        <button type="button" className="link" onClick={onCautions}>
+          {text.caution.more}
+        </button>
+      </p>
     </section>
   );
 }
 
 /** Sits beside the map, not with the controls, so that it is always in view. */
-export function Legend({ kind, limit, types }: { kind: ScoreKind; limit: number; types: number }) {
+export function Legend({ kind, limit, types, onlyHomes }: { kind: ScoreKind; limit: number; types: number; onlyHomes: boolean }) {
   const text = useText();
   const steps = kind === 'reach' ? types : 10;
   const values = Array.from({ length: steps + 1 }, (_, i) => i);
@@ -71,6 +81,9 @@ export function Legend({ kind, limit, types }: { kind: ScoreKind; limit: number;
           </li>
         ))}
       </ol>
+      <p className="blank">
+        <i /> {onlyHomes ? text.legend.blankHomes : text.legend.blank}
+      </p>
     </figure>
   );
 }

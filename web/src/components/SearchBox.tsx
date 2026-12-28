@@ -5,6 +5,8 @@ import { useText } from '../text/index.ts';
 
 interface Props {
   area: string;
+  /** Other areas people can choose, named as in a sentence. */
+  others: string[];
   search: ReturnType<typeof createSearch>;
   onFound(at: LonLat): void;
 }
@@ -13,7 +15,7 @@ interface Props {
  * One row until it is used. To clear it, give it a new `key`: this also makes it
  * ignore a search that is still running.
  */
-export function SearchBox({ area, search, onFound }: Props) {
+export function SearchBox({ area, others, search, onFound }: Props) {
   const text = useText();
   const id = useId();
   const [used, setUsed] = useState(false);
@@ -46,7 +48,7 @@ export function SearchBox({ area, search, onFound }: Props) {
         setMessage(text.search.choose);
         setMatches(result.matches);
       }
-    } else setMessage(result.kind === 'outside' ? text.search.outside(area) : text.search[result.kind]);
+    } else setMessage(result.kind === 'outside' ? text.search.outside(area, others) : text.search[result.kind]);
   }
 
   return (

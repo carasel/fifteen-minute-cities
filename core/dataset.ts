@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amenityTypeSchema, correctionSchema, type LonLat } from './config.ts';
+import { amenityTypeSchema, correctionSchema, homesSchema, type LonLat } from './config.ts';
 import { type Entry, fromSteps, packTimes, toSteps, unpackTimes } from './packing.ts';
 
 /**
@@ -37,6 +37,8 @@ const common = z.object({
     fingerprint: z.string().min(1),
     types: z.array(amenityTypeSchema).min(1),
     corrections: z.array(correctionSchema),
+    /** Present if only cells near homes are scored. Earlier datasets scored every cell near a street. */
+    homes: homesSchema.optional(),
   }),
   /** Cell centres are origin + [column * step[0], row * step[1]]. */
   grid: z.object({
@@ -117,6 +119,10 @@ const indexSchema = z.object({
       path: z.string(),
       /** Street-level times, which datasets in format 1 do not have. */
       streets: z.string().optional(),
+      /** The area's name, for lists. */
+      label: z.string().optional(),
+      /** The rules' fingerprint. Datasets with the same one can be compared. */
+      rules: z.string().optional(),
     }),
   ),
 });
@@ -190,6 +196,10 @@ export function latestDataset(index: DatasetIndex, area: string, profile: string
     .filter((d) => d.area === area && d.profile === profile)
     .sort((a, b) => b.sourceDate.localeCompare(a.sourceDate))[0];
 }
+
+/** The newest dataset of every area. */
+export const latestOfEach = (index: DatasetIndex, profile: string) =>
+  [...new Set(index.datasets.map((d) => d.area))].flatMap((area) => latestDataset(index, area, profile) ?? []);
 
 export function cellCentre(grid: Dataset['grid'], column: number, row: number): LonLat {
   return [grid.origin[0] + column * grid.step[0], grid.origin[1] + row * grid.step[1]];

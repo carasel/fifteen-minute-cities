@@ -21,7 +21,8 @@ const run = (streets: OsmElement[], cellMetres?: number) => {
     boundary: squareBoundary(0, 0, 1000, 1000),
     streets,
     amenities: [node(0, 500, { shop: 'convenience', name: 'Shop' })],
-    sourceDate: '2026-12-26',
+    homes: [],
+        sourceDate: '2026-12-26',
   };
   return calculateArea(data, config, config.areas[0]!, config.profiles[0]!, {
     buildDate: '2026-12-26', buildId: 'b', rulesFingerprint: 'f', cellMetres,

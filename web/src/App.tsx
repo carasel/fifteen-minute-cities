@@ -1,50 +1,51 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LonLat } from '../../core/config.ts';
-import { UnsupportedFormatError } from '../../core/dataset.ts';
+import type { Streets } from '../../core/dataset.ts';
 import { DEFAULT_MINUTES } from '../../core/scoring.ts';
 import { createLookup } from '../../core/streets.ts';
+import { useAreas } from './areas.ts';
 import type { ScoreKind } from './colours.ts';
+import { AreaChoice } from './components/AreaChoice.tsx';
 import { Controls, Legend } from './components/Controls.tsx';
 import { Method } from './components/Method.tsx';
 import { PlaceLabel } from './components/PlaceLabel.tsx';
 import { SearchBox } from './components/SearchBox.tsx';
 import { SpotDetails } from './components/SpotDetails.tsx';
-import { type City, loadCity, nearbyPlaces, spotAt } from './data.ts';
+import { type AreaEntry, type City, nearbyPlaces, spotAt } from './data.ts';
 import { type MapProblem, MapView } from './map/MapView.tsx';
 import { createSearch } from './search/search.ts';
-import { settings } from './settings.ts';
-import { amenityName, useText } from './text/index.ts';
+import { amenityName, areaName, useText } from './text/index.ts';
 
 export function App() {
   const text = useText();
-  const [city, setCity] = useState<City | null>(null);
-  const [problem, setProblem] = useState<'results' | 'format' | null>(null);
-
-  useEffect(() => {
-    const stop = new AbortController();
-    loadCity(settings.area, settings.profile, stop.signal).then(setCity, (error: unknown) => {
-      if (stop.signal.aborted) return;
-      console.error(error);
-      setProblem(error instanceof UnsupportedFormatError ? 'format' : 'results');
-    });
-    return () => stop.abort();
-  }, []);
-
-  if (problem)
+  const { areas, chosen, city, problem, choose } = useAreas();
+  if (problem && !city)
     return (
       <main className="notice" role="alert">
         <h1>{text.problems.title}</h1>
-        <p>{text.problems[problem]}</p>
+        <p>{text.problems[problem.kind]}</p>
         <button type="button" onClick={() => location.reload()}>
           {text.problems.reload}
         </button>
       </main>
     );
   if (!city) return <main className="notice">{text.loading}</main>;
-  return <Explorer city={city} />;
+  return <Explorer city={city} areas={areas} chosen={chosen} failed={problem?.area ?? null} onArea={choose} />;
 }
 
-export function Explorer({ city }: { city: City }) {
+interface ExplorerProps {
+  city: City;
+  /** Everything there is to choose from. */
+  areas?: readonly AreaEntry[];
+  /** The area asked for, if it is still loading. */
+  chosen?: string | null;
+  failed?: string | null;
+  onArea?(area: string): void;
+}
+
+const noAreas: readonly AreaEntry[] = [];
+
+export function Explorer({ city, areas = noAreas, chosen = null, failed = null, onArea = () => {} }: ExplorerProps) {
   const text = useText();
   const { area } = city.dataset;
   const [kind, setKind] = useState<ScoreKind>('reach');
@@ -52,13 +53,16 @@ export function Explorer({ city }: { city: City }) {
   const [selected, setSelected] = useState<LonLat | null>(null);
   const [mapProblem, setMapProblem] = useState<MapProblem | null>(null);
   const search = useMemo(() => createSearch(area), [area]);
-  const [lookUp, setLookUp] = useState(() => createLookup(city.dataset, null));
+  const [arrived, setArrived] = useState<{ city: City; streets: Streets } | null>(null);
+  const lookUp = useMemo(() => createLookup(city.dataset, arrived?.city === city ? arrived.streets : null), [city, arrived]);
   const spot = useMemo(() => (selected ? spotAt(city, lookUp, selected) : null), [city, lookUp, selected]);
   useEffect(() => {
     const stop = new AbortController();
     // Until these arrive, or if they never do, spots use the times of their square and say so.
     city.loadStreets?.(stop.signal).then(
-      (streets) => setLookUp(() => createLookup(city.dataset, streets)),
+      (streets) => {
+        if (!stop.signal.aborted) setArrived({ city, streets });
+      },
       (error: unknown) => {
         if (!stop.signal.aborted) console.error(error);
       },
@@ -79,12 +83,28 @@ export function Explorer({ city }: { city: City }) {
     select(at);
     setSearches((n) => n + 1);
   };
+  // A new area starts afresh, but keeps the chosen time and score.
+  const [shown, setShown] = useState(city);
+  if (shown !== city) {
+    setShown(city);
+    setMapProblem(null);
+    selectWithoutSearch(null);
+  }
   const typeName = useCallback(
     (type: string) => amenityName(text, type, city.dataset.rules.types.find((t) => t.id === type)?.label),
     [text, city],
   );
   const types = city.set.types.length;
-  const title = text.title(area.label);
+  const name = areaName(text, area.id, area.label).inSentence;
+  const others = areas.filter((entry) => entry.area !== area.id).map((entry) => areaName(text, entry.area, entry.label).inSentence);
+  const title = text.title(name);
+  const method = useRef<HTMLDialogElement>(null);
+  const cautions = useRef<HTMLHeadingElement>(null);
+  const openCautions = () => {
+    method.current?.showModal();
+    cautions.current?.focus({ preventScroll: true });
+    cautions.current?.scrollIntoView?.({ block: 'start' });
+  };
   useEffect(() => void (document.title = title), [title]);
 
   return (
@@ -92,10 +112,19 @@ export function Explorer({ city }: { city: City }) {
       <div className="side">
         <header>
           <h1>{title}</h1>
-          <p>{text.intro(area.label)}</p>
-          <SearchBox key={searches} area={area.label} search={search} onFound={select} />
+          <p>{text.intro(name)}</p>
+          <AreaChoice areas={areas} shown={area.id} chosen={chosen ?? area.id} failed={failed} onChoose={onArea} />
+          <SearchBox key={searches} area={name} others={others} search={search} onFound={select} />
         </header>
-        <Controls kind={kind} limit={limit} types={types} onKind={setKind} onLimit={setLimit} />
+        <Controls
+          kind={kind}
+          limit={limit}
+          types={types}
+          onlyHomes={city.dataset.rules.homes !== undefined}
+          onKind={setKind}
+          onLimit={setLimit}
+          onCautions={openCautions}
+        />
         <div className="panel">
           <SpotDetails
             city={city}
@@ -104,7 +133,7 @@ export function Explorer({ city }: { city: City }) {
             onPlace={mapProblem === 'map' ? undefined : (type) => setOpen({ type, fit: true })}
             onClose={() => selectWithoutSearch(null)}
           />
-          <Method city={city} />
+          <Method city={city} dialog={method} cautions={cautions} />
         </div>
       </div>
       <div className="map-area">
@@ -115,6 +144,7 @@ export function Explorer({ city }: { city: City }) {
         )}
         {mapProblem !== 'map' && (
           <MapView
+            key={area.id}
             city={city}
             kind={kind}
             limit={limit}
@@ -131,7 +161,7 @@ export function Explorer({ city }: { city: City }) {
             onProblem={setMapProblem}
           />
         )}
-        <Legend kind={kind} limit={limit} types={types} />
+        <Legend kind={kind} limit={limit} types={types} onlyHomes={city.dataset.rules.homes !== undefined} />
       </div>
     </main>
   );

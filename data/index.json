@@ -7,6 +7,24 @@
       "sourceDate": "2026-12-26",
       "path": "cardiff/walk-average/2026-12-26.json",
       "streets": "cardiff/walk-average/2026-12-26.streets.json"
+    },
+    {
+      "area": "cardiff",
+      "profile": "walk-average",
+      "sourceDate": "2026-12-28",
+      "path": "cardiff/walk-average/2026-12-28.json",
+      "streets": "cardiff/walk-average/2026-12-28.streets.json",
+      "label": "Cardiff",
+      "rules": "b3dbc921958694d8"
+    },
+    {
+      "area": "vale-of-glamorgan",
+      "profile": "walk-average",
+      "sourceDate": "2026-12-28",
+      "path": "vale-of-glamorgan/walk-average/2026-12-28.json",
+      "streets": "vale-of-glamorgan/walk-average/2026-12-28.streets.json",
+      "label": "Vale of Glamorgan",
+      "rules": "b3dbc921958694d8"
     }
   ]
 }

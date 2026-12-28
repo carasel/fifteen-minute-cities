@@ -1,11 +1,17 @@
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 import { CLOSENESS } from '../../../core/scoring.ts';
 import type { City } from '../data.ts';
 import { amenityName, useText } from '../text/index.ts';
 
-export function Method({ city }: { city: City }) {
+interface Props {
+  city: City;
+  dialog: RefObject<HTMLDialogElement | null>;
+  /** The heading above the cautions, so that they can be opened directly. */
+  cautions: RefObject<HTMLHeadingElement | null>;
+}
+
+export function Method({ city, dialog, cautions }: Props) {
   const text = useText();
-  const dialog = useRef<HTMLDialogElement>(null);
   const { dataset, set } = city;
   const m = text.method;
   return (
@@ -34,6 +40,18 @@ export function Method({ city }: { city: City }) {
         <h3>{m.scoresTitle}</h3>
         <p>{m.reach(set.types.length)}</p>
         <p>{m.closeness(CLOSENESS.full, CLOSENESS.none)}</p>
+        <h3 ref={cautions} tabIndex={-1}>
+          {m.cautionsTitle}
+        </h3>
+        <p>{m.cautionsIntro}</p>
+        <dl>
+          {m.cautions.map(({ title, text: words }) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{words}</dd>
+            </div>
+          ))}
+        </dl>
         <h3>{m.limitsTitle}</h3>
         <ul>
           {m.limits.map((limit) => (

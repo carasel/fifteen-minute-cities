@@ -1,6 +1,7 @@
-import type { Area, Config, LonLat, Profile } from './config.ts';
+import { allCorrections, type Area, type Config, type LonLat, type Profile } from './config.ts';
 import { type Cell, type Dataset, FORMAT_VERSION, MAX_MINUTES, type Streets } from './dataset.ts';
 import { crossingsAt, distance, distanceToSegment, isInside, joinRings, type Point, PointIndex, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
+import { nearHomes } from './homes.ts';
 import { addressOf, displayName, matchPlaces } from './matching.ts';
 import { type Arrival, findNearest, type NearestResult } from './nearest.ts';
 import { buildNetwork, costFor, MAX_LINK_METRES, metresPerSecond, type Network } from './network.ts';
@@ -18,6 +19,8 @@ export interface AreaData {
   boundary: OsmElement;
   streets: OsmElement[];
   amenities: OsmElement[];
+  /** Buildings that could be homes. */
+  homes: OsmElement[];
   sourceDate: string;
 }
 
@@ -28,7 +31,10 @@ export interface Report {
   unclear: { type: string; place: string; name: string | null }[];
   /** Places that count but are too far from any street. */
   unreachable: { type: string; place: string; name: string | null }[];
+  /** Cells with no street or path nearby. */
   unscoredCells: number;
+  /** Cells left out because no one seems to live nearby. */
+  awayFromHomes: number;
 }
 
 /** Points of the network at which someone has arrived at a place, and how long the last few steps take. */
@@ -93,7 +99,7 @@ function toMinutes(seconds: number, place: number): { minutes: number | null; pl
 /** Turns raw map data into a dataset. Uses no files or network, so it can run in a browser. */
 export function calculateArea(
   data: AreaData,
-  config: Pick<Config, 'types' | 'corrections'>,
+  config: Pick<Config, 'types' | 'corrections' | 'homes'>,
   area: Area,
   profile: Profile,
   details: { buildDate: string; buildId: string; rulesFingerprint: string; cellMetres?: number },
@@ -108,7 +114,8 @@ export function calculateArea(
   const projection = projectionAround([(west + east) / 2, (south + north) / 2]);
   const speed = metresPerSecond(profile);
   const network = buildNetwork(data.streets, projection, costFor(profile));
-  const corrections = config.corrections[area.id] ?? [];
+  const corrections = allCorrections(config);
+  const isLivedIn = config.homes ? nearHomes(data.homes, data.streets, config.homes, projection) : () => true;
 
   const boundary = rings.flatMap((ring) => segmentsOf(ring.map(projection.toMetres)));
   const reach = MAX_MINUTES * 60 * speed;
@@ -122,7 +129,7 @@ export function calculateArea(
 
   // Rounding happens once, at the end, so search a little beyond the limit.
   const maxSeconds = (MAX_MINUTES + 0.5) * 60;
-  const report: Report = { counts: {}, unclear: [], unreachable: [], unscoredCells: 0 };
+  const report: Report = { counts: {}, unclear: [], unreachable: [], unscoredCells: 0, awayFromHomes: 0 };
   const places: Dataset['places'] = [];
   const results = config.types.map((type) => {
     const { counted, unclear } = matchPlaces(amenities, type, corrections);
@@ -180,6 +187,10 @@ export function calculateArea(
       const x = originMetres[0] + column * cellMetres;
       if (crossings.filter((crossing) => crossing <= x).length % 2 === 0) continue;
       nearArea.add(`${block(x)},${block(y)}`);
+      if (!isLivedIn([x, y])) {
+        report.awayFromHomes++;
+        continue;
+      }
       let starts = inCell.get(`${column},${row}`) ?? [];
       let seconds = 0;
       if (starts.length === 0) {
@@ -235,7 +246,7 @@ export function calculateArea(
       buildDate: details.buildDate,
       sources: [{ name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' }],
       attribution: '© OpenStreetMap contributors, available under the Open Database Licence',
-      rules: { fingerprint: details.rulesFingerprint, types: config.types, corrections },
+      rules: { fingerprint: details.rulesFingerprint, types: config.types, corrections, ...(config.homes && { homes: config.homes }) },
       grid: { shape: 'square', sizeMetres: cellMetres, origin, step },
       types: config.types.map((type) => type.id),
       places: used.map((place) => places[place] as Dataset['places'][number]),

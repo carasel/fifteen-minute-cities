@@ -32,7 +32,7 @@ try {
   };
   list('Not counted because it is unclear whether they qualify. Add a correction for each:', report.unclear);
   list('Not reachable from any street:', report.unreachable);
-  console.log(`\n${dataset.cells.length} cells scored, ${report.unscoredCells} not scored`);
+  console.log(`\n${dataset.cells.length} cells scored, ${report.awayFromHomes} left out as away from homes, ${report.unscoredCells} away from any street`);
   console.log(`Saved data/${path} (${(bytes / 1e6).toFixed(1)} MB) in ${((performance.now() - started) / 1000).toFixed(0)} seconds`);
 } catch (error) {
   console.error(`\n${(error as Error).message}`);

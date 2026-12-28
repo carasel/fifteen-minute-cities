@@ -2,8 +2,11 @@ import { closenessScore, type Minutes, reachScore } from '../../core/scoring.ts'
 
 export type ScoreKind = 'reach' | 'closeness';
 
-/** One hue from light to dark, so the order survives colour blindness and greyscale. */
-const RAMP = ['#e4eef2', '#bcd9e1', '#8dc0ce', '#5ba3b8', '#35839d', '#1f6380', '#14455f', '#0b2a40'];
+/**
+ * Yellow, green, then navy. It gets steadily darker, so the order survives colour blindness and greyscale,
+ * and starts bright, so that the lowest score isn't mistaken for a place with no score.
+ */
+const RAMP = ['#f9c635', '#b7bd38', '#6dae5e', '#299775', '#06797e', '#075b7b', '#123d70', '#1c2450'];
 
 /** How solid the colours are on the map. The legend uses it too, so that they match. */
 export const MAP_OPACITY = 0.82;
