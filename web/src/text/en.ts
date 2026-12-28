@@ -3,6 +3,21 @@ export const en = {
   title: (area: string) => `How walkable is ${area}?`,
   intro: (area: string) => `See which everyday places are within a walk of any spot in ${area}.`,
   loading: 'Loading the map…',
+  /** `inSentence` is for the middle of a sentence. Areas not listed here use the label from their config. */
+  areas: {
+    cardiff: { name: 'Cardiff', inSentence: 'Cardiff' },
+    'vale-of-glamorgan': { name: 'Vale of Glamorgan', inSentence: 'the Vale of Glamorgan' },
+  } as Record<string, { name: string; inSentence: string }>,
+  area: {
+    label: 'Area',
+    loading: (area: string) => `Loading ${area}…`,
+    failed: (area: string, shown: string) => `The results for ${area} couldn’t be loaded, so this is still ${shown}. Choose it again to retry.`,
+    notComparable: 'These areas were worked out with different rules, so don’t compare their scores directly.',
+  },
+  caution: {
+    short: 'Scores show what is nearby, not how good or frequent it is. Take care when comparing town and countryside.',
+    more: 'Where scores could mislead',
+  },
   amenities: {
     groceries: 'Groceries',
     'primary-school': 'Primary school',
@@ -20,7 +35,10 @@ export const en = {
     searching: 'Searching…',
     choose: 'Choose a match:',
     none: 'No match found. Check the spelling, or try a postcode.',
-    outside: (area: string) => `That place is outside ${area}, the only area covered so far.`,
+    outside: (area: string, others: string[]) =>
+      others.length > 0
+        ? `That place is outside ${area}. You can also choose ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(others)} at the top of the page.`
+        : `That place is outside ${area}.`,
     unavailable: 'Search isn’t available right now. You can still select a spot on the map.',
     notice: 'Search uses outside services.',
     noticeMore: 'Details',
@@ -38,7 +56,10 @@ export const en = {
   legend: {
     reach: (minutes: number) => `Types of place within ${minutes} minutes`,
     closeness: 'Closeness score',
+    blank: 'No street nearby',
+    blankHomes: 'No homes or street nearby',
     notScored: 'No colour means no street or path nearby.',
+    notScoredHomes: 'No colour means there are no homes or no street nearby. It isn’t a score of zero.',
   },
   spot: {
     heading: 'This spot',
@@ -57,6 +78,14 @@ export const en = {
     showPlace: (place: string) => `Show ${place} on the map`,
     openPlace: (place: string) => `${place} on OpenStreetMap`,
     notScored: 'This spot has no score, because there’s no public street or path close by. It may be water, farmland or private land.',
+    notScoredHomes:
+      'This spot has no score, because there seem to be no homes, or no public street or path, close by. It may be water, farmland or private land.',
+    awayFromHomes: 'The map leaves this square uncoloured, because no one seems to live close by. These are the times from the nearest path or street.',
+    /** Shown beneath results that are easily misread. */
+    notes: {
+      park: 'Only mapped parks count, not footpaths, beaches or open countryside.',
+      'transit-stop': 'We don’t check how often it runs. It could be only a few times a day.',
+    } as Record<string, string>,
     outside: (area: string) => `This spot is outside ${area}, so it has no score.`,
     street: (name: string | null) => (name ? `Walking from ${name}` : 'Walking from an unnamed path or road'),
     otherStreet: 'Not the street you meant? Select a spot closer to it, as streets side by side can have very different routes.',
@@ -95,7 +124,16 @@ export const en = {
     reach: (types: number) => `Places in reach counts how many of the ${types} types are within the walking time you choose.`,
     closeness: (full: number, none: number) =>
       `Closeness runs from 0 to 100. Each type earns full marks within ${full} minutes, falling steadily to nothing at ${none} minutes, and every type counts equally. It ignores your chosen walking time, so you can compare places fairly.`,
-    limitsTitle: 'What to be careful about',
+    cautionsTitle: 'Where scores could mislead',
+    cautionsIntro: 'These matter in every area, but most in the countryside.',
+    cautions: [
+      { title: 'Green space', text: 'Only mapped parks count, not footpaths, beaches or open countryside. A village surrounded by fields can look as if it has nowhere green to go.' },
+      { title: 'Buses and trains', text: 'We don’t check how often services run. A stop with five buses a day counts the same as one with a bus every ten minutes.' },
+      { title: 'Lanes without pavements', text: 'Country lanes count as walkable even without a pavement. Some will feel unsafe, especially in the dark, so not everything “in reach” is a walk you would choose.' },
+      { title: 'Missing places', text: 'Where there is only one shop or surgery, one mistake in the map data can change the score for a whole village.' },
+      { title: 'Places, not people', text: 'Colours show places, not how many people live there. A large coloured area may have few homes.' },
+    ],
+    limitsTitle: 'What else to be careful about',
     limits: [
       'Hills are ignored, so steep walks take longer than shown.',
       'Times assume an average adult. They will be too short for many people, including some older or disabled people and anyone with small children.',

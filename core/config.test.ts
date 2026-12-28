@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseConfig } from './config.ts';
+import { allCorrections, parseConfig } from './config.ts';
 
 const valid = () => ({
   types: [{ id: 'park', label: 'Park', categories: [{ leisure: ['park'] }] }] as Record<string, unknown>[],
@@ -30,6 +30,22 @@ test('needs exactly one default set', () => {
   const none = valid();
   none.sets[0]!.default = false;
   expect(() => parseConfig(none)).toThrow('but 0 are');
+});
+
+test('checks the rule for homes', () => {
+  const homes = { metres: 50, buildings: [{ tags: { building: ['house'] } }] };
+  expect(parseConfig({ ...valid(), homes }).homes).toMatchObject({ metres: 50, streets: [] });
+  expect(() => parseConfig({ ...valid(), homes: { ...homes, metres: 0 } })).toThrow('homes.metres');
+  expect(() => parseConfig({ ...valid(), homes: { ...homes, distance: 5 } })).toThrow('distance');
+  expect(() => parseConfig({ ...valid(), homes: { ...homes, buildings: [] } })).toThrow('homes.buildings');
+});
+
+test('refuses corrections that contradict each other, but not repeated ones', () => {
+  const fix = (counts: boolean) => ({ place: 'way/5', name: 'Green', type: 'park', counts, reason: 'r', source: 's' });
+  const raw = { ...valid(), areas: [...valid().areas, { id: 'vale', label: 'Vale', osmRelation: 2 }] };
+  const same = parseConfig({ ...raw, corrections: { cardiff: [fix(true)], vale: [fix(true)] } });
+  expect(allCorrections(same)).toHaveLength(1);
+  expect(() => parseConfig({ ...raw, corrections: { cardiff: [fix(true)], vale: [fix(false)] } })).toThrow('"Green" (way/5)');
 });
 
 test('rejects misspelt settings, duplicates and corrections for unknown types or areas', () => {

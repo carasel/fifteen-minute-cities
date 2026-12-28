@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AreaData } from '../core/calculate.ts';
-import type { AmenityType, Area, Correction, Profile, TagRule } from '../core/config.ts';
+import { allCorrections, type AmenityType, type Area, type Config, type Correction, type Profile, type TagRule } from '../core/config.ts';
 import { MAX_MINUTES } from '../core/dataset.ts';
 import { projectionAround } from '../core/geometry.ts';
 import { metresPerSecond } from '../core/network.ts';
@@ -32,17 +32,17 @@ const quote = (text: string) => `"${text.replace(/["\\]/g, '\\$&')}"`;
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The searches needed to find every place that could count. The exact rules are applied later. */
-export function amenitySelectors(types: readonly AmenityType[]): string[] {
+export const amenitySelectors = (types: readonly AmenityType[]) =>
+  selectors(types.flatMap((type) => [...type.categories, ...type.include.flatMap((rule) => (rule.tags ? [rule.tags] : []))]));
+
+/** Searches by each rule's first tag, which finds at least everything the rules match. */
+function selectors(rules: readonly TagRule[]): string[] {
   const wanted = new Map<string, Set<string>>();
-  const add = (rule: TagRule) => {
+  for (const rule of rules) {
     const [key, values] = Object.entries(rule)[0] as [string, string[]];
     const set = wanted.get(key) ?? new Set();
     for (const value of values) set.add(value);
     wanted.set(key, set);
-  };
-  for (const type of types) {
-    type.categories.forEach(add);
-    type.include.forEach((rule) => rule.tags && add(rule.tags));
   }
   return [...wanted].map(([key, values]) =>
     values.has('*')
@@ -120,15 +120,19 @@ async function ask(query: string, options: DownloadOptions): Promise<Reply> {
   throw new Error(`Download failed: ${problem}.`);
 }
 
+type Box = [south: number, west: number, north: number, east: number];
+
 /** The area's extent plus everything a traveller could reach from its edge. */
-export function searchBox(boundary: OsmElement, profile: Profile): [south: number, west: number, north: number, east: number] {
+export const searchBox = (boundary: OsmElement, profile: Profile): Box =>
+  boxAround(boundary, (MAX_MINUTES + 1) * 60 * metresPerSecond(profile));
+
+function boxAround(boundary: OsmElement, reach: number): Box {
   const points = outlineOf(boundary).flat();
   if (points.length === 0) throw new Error('The area has no boundary in OpenStreetMap.');
   const lons = points.map((p) => p[0]);
   const lats = points.map((p) => p[1]);
   const [west, east] = [Math.min(...lons), Math.max(...lons)];
   const [south, north] = [Math.min(...lats), Math.max(...lats)];
-  const reach = (MAX_MINUTES + 1) * 60 * metresPerSecond(profile);
   const [perLon, perLat] = projectionAround([(west + east) / 2, (south + north) / 2]).degreesPerMetre;
   const round = (value: number) => Number(value.toFixed(5));
   return [
@@ -141,8 +145,7 @@ export function searchBox(boundary: OsmElement, profile: Profile): [south: numbe
 
 export async function downloadArea(
   area: Area,
-  types: readonly AmenityType[],
-  corrections: readonly Correction[],
+  config: Pick<Config, 'types' | 'corrections' | 'homes'>,
   profile: Profile,
   options: DownloadOptions,
 ): Promise<AreaData> {
@@ -152,23 +155,32 @@ export async function downloadArea(
   const boundary = outline.elements[0];
   if (!boundary) throw new Error(`OpenStreetMap has no area numbered ${area.osmRelation}.`);
 
-  const settings = `[out:json][timeout:200][maxsize:1073741824][bbox:${searchBox(boundary, profile).join(',')}];`;
+  const within = (box: Box) => `[out:json][timeout:200][maxsize:1073741824][bbox:${box.join(',')}];`;
+  const settings = within(searchBox(boundary, profile));
+  const { homes } = config;
   const highways = [...profile.highways, ...profile.restrictedHighways].map(escapeRegex).join('|');
   log('Downloading streets and paths');
   const streets = await ask(`${settings}way["highway"~"^(${highways})$"];out body geom;`, options);
   log('Downloading amenities');
-  const amenities = await ask(`${settings}(${[...amenitySelectors(types), ...correctionSelectors(corrections)].join(';')};);out body geom;`, options);
+  const amenities = await ask(`${settings}(${[...amenitySelectors(config.types), ...correctionSelectors(allCorrections(config))].join(';')};);out body geom;`, options);
+  if (homes) log('Downloading homes');
+  const buildings =
+    homes &&
+    (await ask(`${within(boxAround(boundary, homes.metres))}(${selectors(homes.buildings.map((rule) => rule.tags)).join(';')};);out tags center;`, options));
 
+  if (buildings?.elements.length === 0) throw new Error('No homes were found, so no part of the area can be scored.');
   if (streets.elements.length === 0) throw new Error('No streets were found, so nothing can be calculated.');
   const found = new Set(amenities.elements.map(osmRef));
-  const gone = corrections.filter((c) => !found.has(c.place));
+  // Another area's corrections may be too far away to find, so only check this area's own.
+  const gone = (config.corrections[area.id] ?? []).filter((c) => !found.has(c.place));
   if (gone.length > 0)
     log(`  these corrections match nothing in OpenStreetMap, so may be out of date: ${gone.map((c) => `${c.name} (${c.place})`).join(', ')}`);
-  const dates = [outline, streets, amenities].map((reply) => reply.osm3s.timestamp_osm_base.slice(0, 10)).sort();
+  const dates = [outline, streets, amenities, ...(buildings ? [buildings] : [])].map((reply) => reply.osm3s.timestamp_osm_base.slice(0, 10)).sort();
   return {
     boundary,
     streets: streets.elements,
     amenities: amenities.elements,
+    homes: buildings?.elements ?? [],
     // The oldest part decides the date, so it never looks fresher than it is.
     sourceDate: dates[0] as string,
   };

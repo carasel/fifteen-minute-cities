@@ -7,7 +7,8 @@ import { projectionAround } from './geometry.ts';
 import { type Arrival, findNearest } from './nearest.ts';
 import { buildNetwork, costFor, mayUse, type TravelCost } from './network.ts';
 import type { OsmElement } from './osm.ts';
-import { node, squareBoundary, way } from './testing/fixtures.ts';
+import { createLookup } from './streets.ts';
+import { deg, node, squareBoundary, way } from './testing/fixtures.ts';
 
 const config = parseConfig({
   types: [
@@ -91,6 +92,7 @@ describe('a whole area', () => {
     boundary: squareBoundary(0, 0, 1000, 1000),
     streets: [way([[-2000, 50], [3000, 50]], residential)],
     amenities: [node(-350, 50, { shop: 'convenience', name: 'Over the line' })],
+    homes: [],
     sourceDate: '2026-12-26',
     ...over,
   });
@@ -127,6 +129,48 @@ describe('a whole area', () => {
     const joined = way([[-400, 50], [-2000, 50]], residential, [77, 79]);
     const minutes = times(data({ streets: [...streets, joined], amenities: [node(-400, 50, { shop: 'convenience' })] }), 0, 0)?.[0];
     expect(minutes).toBeGreaterThan(20);
+  });
+
+  describe('scored only near homes', () => {
+    const homes = {
+      metres: 50,
+      buildings: [
+        { tags: { building: ['house', 'farm'] }, unless: [] },
+        { tags: { building: ['yes'] }, unless: [{ shop: ['*'] }] },
+      ],
+      streets: [residential].map((tags) => ({ highway: [tags.highway] })),
+    };
+    /** Cells are 100 m, so cell n has its middle at n * 100 + 50. */
+    const lane = way([[-2000, 50], [3000, 50]], { highway: 'unclassified' });
+    const build = (d: Partial<AreaData>) =>
+      calculateArea(data({ streets: [lane], ...d }), { ...config, homes }, config.areas[0]!, walk, {
+        buildDate: '2026-12-27', buildId: 'b', rulesFingerprint: 'f', cellMetres: 100,
+      });
+    const scored = (d: Partial<AreaData>) => build(d).dataset.cells.map(([c, r]) => `${c},${r}`);
+
+    test('scores an isolated farmhouse beside a lane, and nothing else along it', () => {
+      expect(scored({ homes: [node(350, 60, { building: 'farm' })] })).toEqual(['3,0']);
+    });
+
+    test('scores a new residential street whose houses are not mapped', () => {
+      expect(scored({ streets: [lane, way([[750, 50], [750, 250]], residential)] })).toEqual(['7,0', '7,1', '7,2']);
+    });
+
+    test('does not count buildings with another use', () => {
+      expect(scored({ homes: [node(350, 60, { building: 'yes', shop: 'farm' }), node(550, 60, { building: 'yes' })] })).toEqual(['5,0']);
+    });
+
+    test('does not score a home with no street nearby', () => {
+      const { dataset, report } = build({ homes: [node(550, 750, { building: 'house' })] });
+      expect([dataset.cells.length, report.unscoredCells, report.awayFromHomes]).toEqual([0, 1, 99]);
+    });
+
+    test('records the rule, and keeps street times away from homes', () => {
+      const { dataset, streets } = build({ homes: [node(350, 60, { building: 'farm' })] });
+      expect(parseDataset(JSON.parse(JSON.stringify(packDataset(dataset)))).rules.homes).toEqual(homes);
+      expect(createLookup(dataset, streets)([deg(850), deg(50)])).toMatchObject({ minutes: [15, null] });
+      expect(run(data()).dataset.rules.homes).toBeUndefined();
+    });
   });
 
   test('records nothing within an hour as null, not zero', () => {

@@ -17,7 +17,7 @@ h2 { font-size: 1.2rem; }
 h3 { font-size: 1rem; margin-top: 1.2rem; }
 ul, ol { list-style: none; }
 a { color: var(--accent); }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button {
   min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 6px;
   background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
@@ -50,10 +50,18 @@ header { padding: 1.25rem 1.25rem 1rem; display: grid; grid-template-columns: mi
 .matches li + li { border-top: 1px solid var(--line); }
 .matches button { width: 100%; padding: 0.6rem 0.75rem; border: 0; background: none; color: var(--accent); font-weight: 400; text-align: left; overflow-wrap: anywhere; }
 
+.area { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.75rem; }
+.area label { font-weight: 600; }
+.area select { width: 100%; min-height: 2.75rem; padding: 0 0.6rem; border: 1px solid #83939a; border-radius: 6px; background: #fff; }
+.area p { grid-column: 1 / -1; font-size: 0.9rem; }
+.area p:empty { display: none; }
+.area [role='alert'] { padding-left: 0.6rem; border-left: 3px solid var(--pin); }
+
 .controls { display: grid; gap: 0.8rem; margin: 0 1.25rem; padding: 0.9rem 0 1rem; border-block: 1px solid var(--line); }
 .controls output { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .controls input[type='range'] { width: 100%; height: 2.2rem; margin: 0; accent-color: var(--accent); }
 .slider { font-size: 0.8rem; color: var(--soft); }
+.caution { padding-left: 0.6rem; border-left: 3px solid var(--accent); font-size: 0.85rem; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden; margin-bottom: 0.4rem; }
 .switch label { position: relative; font-weight: 600; text-align: center; }
@@ -68,6 +76,8 @@ header { padding: 1.25rem 1.25rem 1rem; display: grid; grid-template-columns: mi
 .legend i { display: block; height: 0.9rem; background: #f2f3f0; border-block: 1px solid #83939a; }
 .legend li:first-child i { border-left: 1px solid #83939a; }
 .legend li:last-child i { border-right: 1px solid #83939a; }
+.legend .blank { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
+.legend .blank i { width: 1.6rem; border-inline: 1px solid #83939a; }
 
 .empty { padding-top: 1rem; color: var(--soft); }
 .spot { display: grid; gap: 0.8rem; padding-top: 1rem; }
@@ -84,6 +94,7 @@ header { padding: 1.25rem 1.25rem 1rem; display: grid; grid-template-columns: mi
 .icon { color: var(--accent); }
 .beyond .icon { color: var(--soft); }
 .what a, .what .link { display: block; width: fit-content; min-height: 1.6rem; text-align: left; padding: 0.1rem 0; font-size: 0.9rem; font-weight: 400; overflow-wrap: anywhere; }
+.what small { display: block; font-size: 0.8rem; font-weight: 400; color: var(--soft); }
 .minutes { font-weight: 700; font-variant-numeric: tabular-nums; }
 summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
 .link { justify-self: start; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
@@ -110,7 +121,7 @@ summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
 .method dt { font-weight: 600; }
 
 /* Too short for the details to scroll on their own, so the whole side scrolls. */
-@media (min-width: 761px) and (max-height: 640px) {
+@media (min-width: 761px) and (max-height: 900px) {
   .side { display: block; overflow-y: auto; }
   .panel { overflow: visible; }
 }

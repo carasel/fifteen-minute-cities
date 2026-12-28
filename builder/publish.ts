@@ -57,7 +57,7 @@ export async function publish(dataset: Dataset, streets: Streets, folder: string
   await replaceFile(join(folder, path), text);
   const datasets = [
     ...index.datasets.filter((d) => d.path !== path),
-    { area: area.id, profile: profile.id, sourceDate, path, streets: streetsPath },
+    { area: area.id, profile: profile.id, sourceDate, path, streets: streetsPath, label: area.label, rules: dataset.rules.fingerprint },
   ].sort((a, b) => a.path.localeCompare(b.path));
   await replaceFile(indexFile, `${JSON.stringify({ ...index, datasets }, null, 2)}\n`);
   return { path, bytes: Buffer.byteLength(text) + Buffer.byteLength(streetsText) };

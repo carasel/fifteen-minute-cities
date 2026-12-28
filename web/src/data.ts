@@ -1,11 +1,11 @@
 import type { AmenitySet, LonLat } from '../../core/config.ts';
 import { amenitySetSchema } from '../../core/config.ts';
-import { type Cell, type Dataset, latestDataset, parseDataset, parseIndex, parseStreets, type Streets } from '../../core/dataset.ts';
+import { type Cell, cellAt, type Dataset, type DatasetIndex, latestOfEach, parseDataset, parseIndex, parseStreets, type Streets } from '../../core/dataset.ts';
 import type { Minutes } from '../../core/scoring.ts';
 import type { SpotLookup } from '../../core/streets.ts';
 import rawSets from '../../config/amenity-sets.json';
 
-/** A dataset, and how the active set of amenities reads it. */
+/** One area's dataset, and how the active set of amenities reads it. */
 export interface City {
   dataset: Dataset;
   set: AmenitySet;
@@ -33,12 +33,21 @@ async function read(path: string, signal?: AbortSignal): Promise<unknown> {
   return response.json();
 }
 
-export async function loadCity(area: string, profile: string, signal?: AbortSignal): Promise<City> {
-  const entry = latestDataset(parseIndex(await read('index.json', signal)), area, profile);
-  if (!entry) throw new Error(`There are no results for ${area} yet.`);
-  const city = prepareCity(parseDataset(await read(entry.path, signal)), defaultSet());
-  const { streets } = entry;
-  if (streets) city.loadStreets = async (stop) => parseStreets(await read(streets, stop), city.dataset);
+/** The newest results for one area, as listed in the index. */
+export type AreaEntry = DatasetIndex['datasets'][number];
+
+/** Every area that has results. */
+export const loadAreas = async (profile: string, signal?: AbortSignal): Promise<AreaEntry[]> =>
+  latestOfEach(parseIndex(await read('index.json', signal)), profile);
+
+/** Results can only be compared if every area is known to have been built with the same rules. */
+export const canCompare = (areas: readonly AreaEntry[]) =>
+  areas.length < 2 || (areas[0]?.rules !== undefined && areas.every((area) => area.rules === areas[0]?.rules));
+
+export async function loadCity({ path, streets }: AreaEntry, signal?: AbortSignal): Promise<City> {
+  const city = prepareCity(parseDataset(await read(path, signal)), defaultSet());
+  let loaded: Streets | undefined;
+  if (streets) city.loadStreets = async (stop) => (loaded ??= parseStreets(await read(streets, stop), city.dataset));
   return city;
 }
 
@@ -52,6 +61,8 @@ export type Spot =
       places: (Dataset['places'][number] | null)[];
       /** The street the times are for, or null if they are typical of the square. */
       street: { name: string | null } | null;
+      /** True if the map leaves this square uncoloured, because no one seems to live nearby. */
+      awayFromHomes: boolean;
     }
   | { kind: 'not-scored' | 'outside'; at: LonLat };
 
@@ -62,7 +73,9 @@ export function spotAt({ dataset, columns }: City, lookUp: SpotLookup, at: LonLa
     const place = found.nearest[i];
     return place === null || place === undefined ? null : (dataset.places[place] ?? null);
   });
-  return { kind: 'scored', at, times: columns.map((i) => found.minutes[i] ?? null), places, street: found.street };
+  const [column, row] = cellAt(dataset.grid, at);
+  const awayFromHomes = dataset.rules.homes !== undefined && !dataset.cells.some((cell) => cell[0] === column && cell[1] === row);
+  return { kind: 'scored', at, times: columns.map((i) => found.minutes[i] ?? null), places, street: found.street, awayFromHomes };
 }
 
 /** The nearest place of one type, ready to mark on the map. */

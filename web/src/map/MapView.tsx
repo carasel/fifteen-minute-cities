@@ -9,7 +9,7 @@ import { isWithin } from '../../../core/scoring.ts';
 import { iconSvg } from '../components/Icon.tsx';
 import type { City, NearbyPlace, Spot } from '../data.ts';
 import { settings } from '../settings.ts';
-import { useText } from '../text/index.ts';
+import { areaName, useText } from '../text/index.ts';
 import { outlineNames } from './names.ts';
 import { createOverlay } from './overlay.ts';
 import { type Pixels, spread } from './spread.ts';
@@ -146,7 +146,7 @@ export function MapView({ city, kind, limit, selected, spot, nearby, typeName, o
   }, [city, overlay]);
 
   useEffect(() => overlay.paint(kind, limit), [overlay, kind, limit]);
-  useEffect(() => overlay.select(spot?.kind === 'scored' ? spot : null), [overlay, spot]);
+  useEffect(() => overlay.select(spot?.kind === 'scored' && !spot.awayFromHomes ? spot : null), [overlay, spot]);
   useEffect(() => {
     const source = map?.getSource<CanvasSource>('results');
     if (!map || !source) return;
@@ -266,7 +266,7 @@ export function MapView({ city, kind, limit, selected, spot, nearby, typeName, o
   return (
     <div className="map">
       {createPortal(label, labelBox)}
-      <div ref={box} className="map-canvas" role="region" aria-label={text.mapLabel(city.dataset.area.label)} />
+      <div ref={box} className="map-canvas" role="region" aria-label={text.mapLabel(areaName(text, city.dataset.area.id, city.dataset.area.label).inSentence)} />
       {map && (
         <button
           type="button"

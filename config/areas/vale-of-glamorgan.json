@@ -1,0 +1,61 @@
+{
+  "id": "vale-of-glamorgan",
+  "label": "Vale of Glamorgan",
+  "osmRelation": 103776,
+  "checks": [
+    {
+      "name": "Holton Road, Barry, by the shops",
+      "point": [
+        -3.269,
+        51.4065
+      ],
+      "type": "library",
+      "maxMinutes": 8
+    },
+    {
+      "name": "High Street, Cowbridge",
+      "point": [
+        -3.448,
+        51.4615
+      ],
+      "type": "primary-school",
+      "maxMinutes": 10
+    },
+    {
+      "name": "Pencoedtre Road, on the edge of Barry",
+      "point": [
+        -3.256,
+        51.4215
+      ],
+      "type": "library",
+      "minMinutes": 20
+    },
+    {
+      "name": "St Brides Road, Wick",
+      "point": [
+        -3.548,
+        51.438
+      ],
+      "type": "groceries",
+      "maxMinutes": 6
+    },
+    {
+      "name": "Heol Cae Pwll, Colwinston",
+      "point": [
+        -3.525,
+        51.471
+      ],
+      "type": "groceries",
+      "minMinutes": 45
+    },
+    {
+      "name": "Farm north-west of Llantwit Major",
+      "point": [
+        -3.52266,
+        51.41846
+      ],
+      "type": "gp",
+      "minMinutes": 40
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Fifteen-minute cities
 
-An interactive map showing which everyday places are within a short walk of any spot in a city. It starts with Cardiff.
+An interactive map showing which everyday places are within a short walk of any spot in an area. It covers Cardiff and, for a more rural comparison, the Vale of Glamorgan.
 
 For any spot it gives two scores:
 
@@ -18,15 +18,16 @@ npm ci
 npm run dev
 ```
 
-Then open http://localhost:5173. Cardiff's results are included, so there is nothing else to download.
+Then open http://localhost:5173. Results for both areas are included, so there is nothing else to download.
 
 ## Update the results
 
 ```
 npm run build-area -- cardiff
+npm run build-area -- vale-of-glamorgan
 ```
 
-This downloads the latest OpenStreetMap data and works out new results in about a minute. They are saved by date in `data/`, next to earlier ones, and the map uses the newest. If a download or check fails, the current results stay as they are.
+Each downloads the latest OpenStreetMap data and works out new results in about a minute. They are saved by date in `data/`, next to earlier ones, and the map uses the newest. If a download or check fails, the current results stay as they are.
 
 Downloads are reused for a day. Add `--refresh` to fetch them again.
 
@@ -50,7 +51,7 @@ Every push to `main` publishes the site to GitHub Pages at https://carasel.githu
 
 | Folder | What it holds |
 |---|---|
-| `config/` | Areas, types of place, sets, walking profiles and corrections |
+| `config/` | Areas, types of place, sets, walking profiles, corrections and what counts as a home |
 | `core/` | The calculations. They also run in a browser, so must not use Node or React |
 | `builder/` | The command that downloads data and saves results |
 | `web/` | The website |
@@ -63,7 +64,7 @@ Every push to `main` publishes the site to GitHub Pages at https://carasel.githu
 ## Before making it public
 
 - **Address search** uses OpenStreetMap's Nominatim, which allows one request a second across all visitors together. The site can only limit each visitor. Read the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) and consider another provider, which means replacing one function in `web/src/search/search.ts`.
-- **How accurate it is:** read [Validation](docs/validation.md), especially the known gaps.
+- **How accurate it is:** read [Validation](docs/validation.md), especially [where scores could mislead](docs/validation.md#where-scores-could-mislead).
 
 ## Credits
 

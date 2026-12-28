@@ -94,6 +94,16 @@ const correction = z.strictObject({
   source: z.string().min(1),
 });
 
+/** What shows that people live nearby. Only cells close to one of these are scored. */
+const homes = z.strictObject({
+  /** How close a cell's middle must be to a home or street. */
+  metres: z.number().positive(),
+  /** Buildings that count as homes, unless their other tags show another use. */
+  buildings: z.array(z.strictObject({ tags: tagRule, unless: z.array(tagRule).default([]) })).min(1),
+  /** Streets where people live, which cover new estates whose houses are not mapped yet. */
+  streets: z.array(tagRule).default([]),
+});
+
 const configSchema = z
   .strictObject({
     types: z.array(amenityType).min(1),
@@ -101,6 +111,8 @@ const configSchema = z
     profiles: z.array(profile).min(1),
     areas: z.array(area).min(1),
     corrections: z.record(z.string(), z.array(correction)),
+    /** Without this, every cell near a street is scored. */
+    homes: homes.optional(),
   })
   .superRefine((config, ctx) => {
     const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
@@ -130,6 +142,13 @@ const configSchema = z
       for (const item of list)
         if (!types.has(item.type)) fail(`The correction for "${item.name}" uses unknown type "${item.type}".`);
     }
+    const verdicts = new Map<string, boolean>();
+    for (const item of Object.values(config.corrections).flat()) {
+      const key = `${item.place} ${item.type}`;
+      if ((verdicts.get(key) ?? item.counts) !== item.counts)
+        fail(`Corrections disagree about whether "${item.name}" (${item.place}) counts as "${item.type}".`);
+      verdicts.set(key, item.counts);
+    }
   });
 
 export type TagRule = z.infer<typeof tagRule>;
@@ -139,10 +158,21 @@ export type AmenitySet = z.infer<typeof amenitySet>;
 export type Profile = z.infer<typeof profile>;
 export type Area = z.infer<typeof area>;
 export type Correction = z.infer<typeof correction>;
+export type Homes = z.infer<typeof homes>;
 export type Config = z.infer<typeof configSchema>;
 export type LonLat = [longitude: number, latitude: number];
 
-export { amenityType as amenityTypeSchema, amenitySet as amenitySetSchema, correction as correctionSchema };
+export { amenityType as amenityTypeSchema, amenitySet as amenitySetSchema, correction as correctionSchema, homes as homesSchema };
+
+/** Every area's corrections as one list. A place has the same reference everywhere, so a correction does too. */
+export function allCorrections({ corrections }: Pick<Config, 'corrections'>): Correction[] {
+  const seen = new Map<string, Correction>();
+  for (const item of Object.values(corrections).flat()) {
+    const key = `${item.place} ${item.type}`;
+    if (!seen.has(key)) seen.set(key, item);
+  }
+  return [...seen.values()];
+}
 
 export function parseConfig(raw: unknown): Config {
   const result = configSchema.safeParse(raw);

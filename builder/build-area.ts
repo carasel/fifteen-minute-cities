@@ -23,14 +23,13 @@ export async function buildArea(
   if (!profile)
     throw new Error(`Unknown profile "${options.profileId}". Choose from: ${config.profiles.map((p) => p.id).join(', ')}.`);
 
-  const corrections = config.corrections[area.id] ?? [];
-  const data = await downloadArea(area, config.types, corrections, profile, options);
+  const data = await downloadArea(area, config, profile, options);
   log('Calculating travel times');
   const now = new Date().toISOString();
   const { dataset, streets, report } = calculateArea(data, config, area, profile, {
     buildDate: now.slice(0, 10),
     buildId: now,
-    rulesFingerprint: fingerprint(config.types, corrections, profile),
+    rulesFingerprint: fingerprint(config, profile),
   });
   const problems = findProblems(dataset, streets, report, area);
   if (problems.length > 0)

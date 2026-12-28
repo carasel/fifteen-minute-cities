@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Config } from '../core/config.ts';
-import { latestDataset, parseDataset, parseIndex, parseStreets } from '../core/dataset.ts';
+import { latestDataset, latestOfEach, parseDataset, parseIndex, parseStreets } from '../core/dataset.ts';
 import { node, squareBoundary, way } from '../core/testing/fixtures.ts';
 import { buildArea } from './build-area.ts';
 import { amenitySelectors, correctionSelectors, downloadArea, searchBox } from './download.ts';
@@ -22,6 +22,7 @@ const config = (): Config => ({
   ],
   areas: [{ id: 'town', label: 'Town', osmRelation: 1, checks: [] }],
   corrections: {},
+  homes: { metres: 1100, buildings: [{ tags: { building: ['house'] }, unless: [] }], streets: [] },
 });
 
 /** Pretends to be the map data service. */
@@ -36,7 +37,9 @@ const service = (date = '2026-12-26', over: { amenities?: unknown[]; reply?: (ca
       ? [squareBoundary(0, 0, 1000, 1000)]
       : query.includes('highway')
         ? [way([[-500, 50], [1500, 50]], { highway: 'residential' })]
-        : (over.amenities ?? [node(100, 50, { shop: 'convenience', name: 'Shop' })]);
+        : query.includes('"building"')
+          ? [node(500, 50, { building: 'house' })]
+          : (over.amenities ?? [node(100, 50, { shop: 'convenience', name: 'Shop' })]);
     return Response.json({ osm3s: { timestamp_osm_base: `${date}T10:00:00Z` }, elements });
   }) as typeof globalThis.fetch;
   return { fetch, queries };
@@ -81,9 +84,9 @@ test('retries when the service is busy or the reply is incomplete', async () => 
     reply: (call) =>
       call === 1 ? new Response('', { status: 429 }) : call === 2 ? Response.json(incomplete) : call === 3 ? new Response('{"elem') : undefined,
   });
-  const data = await downloadArea(config().areas[0]!, config().types, [], real.profiles[0]!, options(fetch));
+  const data = await downloadArea(config().areas[0]!, config(), real.profiles[0]!, options(fetch));
   expect(data.streets).toHaveLength(1);
-  expect(queries).toHaveLength(6);
+  expect(queries).toHaveLength(7);
 });
 
 test('gives up with a clear message', async () => {
@@ -147,13 +150,47 @@ test('any area can be built, and unknown ones are explained', async () => {
 
 test('the fingerprint changes with each layer of the rules', () => {
   const profile = real.profiles[0]!;
-  const original = fingerprint(real.types, [], profile);
+  const print = (over: Partial<Config>) => fingerprint({ ...real, corrections: {}, ...over }, profile);
+  const original = print({});
   const seen = new Set([original]);
   real.types.forEach((type, i) => {
     const change = (over: object) => real.types.map((t, j) => (i === j ? { ...type, ...over } : t));
-    seen.add(fingerprint(change({ categories: [...type.categories, { x: ['y'] }] }), [], profile));
-    seen.add(fingerprint(change({ exclude: [{ names: ['Z'] }] }), [], profile));
-    seen.add(fingerprint(real.types, [{ place: 'node/1', name: '', type: type.id, counts: false, reason: 'r', source: 's' }], profile));
+    seen.add(print({ types: change({ categories: [...type.categories, { x: ['y'] }] }) }));
+    seen.add(print({ types: change({ exclude: [{ names: ['Z'] }] }) }));
+    seen.add(print({ corrections: { cardiff: [{ place: 'node/1', name: '', type: type.id, counts: false, reason: 'r', source: 's' }] } }));
   });
-  expect(seen.size).toBe(1 + 3 * real.types.length);
+  seen.add(print({ homes: { ...real.homes!, metres: 60 } }));
+  expect(seen.size).toBe(2 + 3 * real.types.length);
+});
+
+test('one area uses the corrections of another, but only warns about its own', async () => {
+  const two = config();
+  const fix = (place: string, name: string) => ({ place, name, type: 'shop', counts: false, reason: 'r', source: 's' });
+  two.areas.push({ id: 'next-door', label: 'Next door', osmRelation: 2, checks: [] });
+  two.corrections = { town: [fix('node/901', 'Gone')], 'next-door': [fix('node/900', 'Closed'), fix('node/902', 'Far away')] };
+  const shop = (x: number, name: string, id: number) => node(x, 50, { shop: 'convenience', name }, id);
+  const log: string[] = [];
+  const { fetch } = service(undefined, { amenities: [shop(100, 'Closed', 900), shop(900, 'Open', 903)] });
+  const { dataset } = await buildArea(two, 'town', { ...options(fetch), log: (line) => void log.push(line) });
+  expect(dataset.places.map((p) => p.name)).toEqual(['Open']);
+  expect(log.join()).toContain('Gone (node/901)');
+  expect(log.join()).not.toContain('Far away');
+});
+
+test('the index names each area and shows which were built with the same rules', async () => {
+  const two = config();
+  two.areas.push({ id: 'next-door', label: 'Next door', osmRelation: 2, checks: [] });
+  two.corrections = { town: [{ place: 'node/901', name: '', type: 'shop', counts: false, reason: 'r', source: 's' }] };
+  for (const id of ['town', 'next-door']) await buildArea(two, id, options(service().fetch));
+  const [a, b] = latestOfEach(await readIndex(), 'walk-average');
+  expect([a?.label, b?.label]).toEqual(['Next door', 'Town']);
+  expect(a?.rules).toBeTruthy();
+  expect(a?.rules).toBe(b?.rules);
+});
+
+test('stops if no homes are found', async () => {
+  const { fetch } = service(undefined, {
+    reply: (call) => (call === 4 ? Response.json({ osm3s: { timestamp_osm_base: '2026-12-26T10:00:00Z' }, elements: [] }) : undefined),
+  });
+  await expect(buildArea(config(), 'town', options(fetch))).rejects.toThrow('No homes were found');
 });

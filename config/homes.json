@@ -1,0 +1,21 @@
+{
+  "metres": 50,
+  "buildings": [
+    {
+      "tags": {
+        "building": [
+          "house", "detached", "semidetached_house", "terrace", "bungalow", "cottage", "apartments", "residential",
+          "farm", "dormitory", "static_caravan"
+        ]
+      }
+    },
+    {
+      "tags": {"building": ["yes"]},
+      "unless": [
+        {"shop": ["*"]}, {"amenity": ["*"]}, {"office": ["*"]}, {"industrial": ["*"]}, {"tourism": ["*"]},
+        {"leisure": ["*"]}, {"healthcare": ["*"]}, {"man_made": ["*"]}
+      ]
+    }
+  ],
+  "streets": [{"highway": ["residential", "living_street"]}]
+}

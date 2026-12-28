@@ -43,6 +43,9 @@ export function createOverlay(city: City): Overlay {
     return Math.min(rows - 1, Math.max(0, Math.floor((lat - south) / grid.step[1])));
   });
   const scored = cells.map((cell) => ({ index: cell[1] * columns + cell[0], times: timesIn(city, cell) }));
+  /** The scored squares of each row. Most of a rural area has none, so drawing only these is much quicker. */
+  const inRow = Array.from({ length: rows }, (): number[] => []);
+  for (const cell of cells) inRow[cell[1]]?.push(cell[0]);
 
   const pack = (share: number) => {
     const [r, g, b] = colourAt(share);
@@ -96,9 +99,11 @@ export function createOverlay(city: City): Overlay {
           pixels.copyWithin(start, start - canvas.width, start);
           continue;
         }
-        const row = (rowAt[y] as number) * columns;
-        for (let column = 0; column < columns; column++)
-          pixels.fill(colours[row + column] as number, start + column * PIXELS, start + (column + 1) * PIXELS);
+        const row = rowAt[y] as number;
+        for (const column of inRow[row] as number[]) {
+          const colour = colours[row * columns + column] as number;
+          for (let i = 0; i < PIXELS; i++) pixels[start + column * PIXELS + i] = colour;
+        }
       }
       context.putImageData(image, 0, 0);
       painted = { kind, limit, colours };

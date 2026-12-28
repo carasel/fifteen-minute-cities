@@ -78,6 +78,11 @@ test('the slider covers every whole minute from 5 to 60', () => {
   expect(screen.getByRole('slider')).toMatchObject({ min: '5', max: '60', step: '1' });
 });
 
+test('the legend explains what no colour means', () => {
+  render(<Explorer city={city()} />);
+  expect(within(document.querySelector('.legend') as HTMLElement).getByText('No street nearby')).toBeTruthy();
+});
+
 test('switching score changes the map and legend', async () => {
   render(<Explorer city={city()} />);
   await userEvent.click(screen.getByRole('radio', { name: 'Closeness' }));
@@ -278,7 +283,12 @@ test('another language replaces every word of the interface', async () => {
       : Object.fromEntries(Object.entries(value as object).map(([k, v]) => [k, translate(v)]));
   render(
     <TextContext.Provider value={translate(en) as Text}>
-      <Explorer city={city()} />
+      <Explorer
+        city={{ ...city(), dataset: { ...smallDataset(), area: { ...smallDataset().area, id: 'cardiff' } } }}
+        areas={['cardiff', 'vale-of-glamorgan'].map((area) => ({ area, profile: 'walk', sourceDate: '2026-12-28', path: '' }))}
+        chosen="vale-of-glamorgan"
+        failed="vale-of-glamorgan"
+      />
     </TextContext.Provider>,
   );
   await waitFor(() => pick(GOOD));

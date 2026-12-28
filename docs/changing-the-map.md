@@ -1,10 +1,13 @@
 # Changing the map
 
-Everything here is a change to a file in `config/`. Afterwards, rebuild the results:
+Everything here is a change to a file in `config/`. Afterwards, rebuild every area, one after the other:
 
 ```
 npm run build-area -- cardiff
+npm run build-area -- vale-of-glamorgan
 ```
+
+If you rebuild only one, the map warns people not to compare them.
 
 The build stops with a message if something in `config/` doesn't make sense.
 
@@ -22,9 +25,21 @@ Types are in `config/amenity-types.json`. Each can use any of these:
 
 `names` must match the whole name or brand. `contains` matches part of it. Labels are listed on the [OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Map_features).
 
+## Change where the map is coloured
+
+Only squares near homes are coloured, so that fields don't drag an area down. The rule is in `config/homes.json`:
+
+| Setting | What it does |
+|---|---|
+| `metres` | How close a home must be to the middle of a square. Now 50, which [matched where people live](validation.md#which-squares-are-coloured) better than 100 |
+| `buildings` | Which buildings count as homes. `unless` leaves out buildings that also have one of those labels, such as a shop |
+| `streets` | Which kinds of street count as having homes, for places where houses haven't been mapped |
+
+Most buildings in Wales are mapped only as "a building", so those count as homes unless they are labelled as something else. Some barns and sheds get through.
+
 ## Correct a single place
 
-Add it to `config/corrections/<area>.json`. A correction beats every other rule.
+Add it to `config/corrections/<area>.json`. A correction beats every other rule, and applies in every area that can reach the place, so write it only once. The build stops if two corrections contradict each other.
 
 ```json
 {
@@ -61,12 +76,13 @@ Add it to `config/amenity-sets.json` with an `id`, a `label` and its `types`. Ex
 2. Create `config/areas/<id>.json`:
 
    ```json
-   {"id": "penarth", "label": "Penarth", "osmRelation": 123456, "checks": []}
+   {"id": "penarth", "label": "Penarth", "osmRelation": 8215450, "checks": []}
    ```
 
 3. Run `npm run build-area -- <id>`. It lists places it wasn't sure about, such as schools whose level is unclear. Add a correction for each.
 4. Add some `checks`: places you know well, with the time you expect. The build fails if they come out wrong. See `config/areas/cardiff.json`.
-5. To show it on the map, change `area` in `web/src/settings.ts`. Visitors can't switch between areas yet.
+5. It now appears in the list of areas on the map. If its name needs "the" in a sentence, as in "the Vale of Glamorgan", add it to `areas` in `web/src/text/en.ts`.
+6. To make it the area people see first, change `area` in `web/src/settings.ts`.
 
 ## Add a language
 
