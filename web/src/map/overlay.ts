@@ -1,4 +1,5 @@
 import type { LonLat } from '../../../core/config.ts';
+import type { Minutes } from '../../../core/scoring.ts';
 import { colourAt, type ScoreKind, shareFor } from '../colours.ts';
 import { type City, timesIn } from '../data.ts';
 
@@ -16,6 +17,11 @@ export interface Overlay {
   /** Top left, top right, bottom right, bottom left. */
   corners: [LonLat, LonLat, LonLat, LonLat];
   paint(kind: ScoreKind, limit: number): void;
+  /**
+   * Colours the square around a selected spot by the spot's own times, so that
+   * the map never contradicts the details. Null puts the usual colour back.
+   */
+  select(spot: { at: LonLat; times: readonly Minutes[] } | null): void;
 }
 
 export function createOverlay(city: City): Overlay {
@@ -38,6 +44,34 @@ export function createOverlay(city: City): Overlay {
   });
   const scored = cells.map((cell) => ({ index: cell[1] * columns + cell[0], times: timesIn(city, cell) }));
 
+  const pack = (share: number) => {
+    const [r, g, b] = colourAt(share);
+    return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  };
+  let painted: { kind: ScoreKind; limit: number; colours: Uint32Array } | null = null;
+  let selected: { index: number; times: readonly Minutes[] } | null = null;
+
+  /** The square drawn at a position. Near an edge this can differ from the grid's own, because lines of pixels are whole. */
+  const drawnAt = ([lon, lat]: LonLat): number | null => {
+    const column = Math.floor((lon - west) / grid.step[0]);
+    const down = (mercator(north) - mercator(lat)) / (mercator(north) - mercator(south));
+    const row = rowAt[Math.floor(down * canvas.height)];
+    return row === undefined || column < 0 || column >= columns ? null : row * columns + column;
+  };
+
+  /** Draws one square again, without touching the rest of the city. */
+  const redraw = (index: number) => {
+    if (!context || !painted) return;
+    const row = Math.floor(index / columns);
+    const top = rowAt.indexOf(row);
+    if (top === -1) return;
+    const { kind, limit, colours } = painted;
+    const colour = selected?.index === index ? pack(shareFor(kind, selected.times, limit)) : (colours[index] as number);
+    const image = context.createImageData(PIXELS, rowAt.lastIndexOf(row) - top + 1);
+    new Uint32Array(image.data.buffer).fill(colour);
+    context.putImageData(image, (index % columns) * PIXELS, top);
+  };
+
   return {
     canvas,
     corners: [[west, north], [east, north], [east, south], [west, south]],
@@ -49,8 +83,7 @@ export function createOverlay(city: City): Overlay {
         const share = shareFor(kind, times, limit);
         let colour = known.get(share);
         if (colour === undefined) {
-          const [r, g, b] = colourAt(share);
-          colour = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+          colour = pack(share);
           known.set(share, colour);
         }
         colours[index] = colour;
@@ -68,6 +101,15 @@ export function createOverlay(city: City): Overlay {
           pixels.fill(colours[row + column] as number, start + column * PIXELS, start + (column + 1) * PIXELS);
       }
       context.putImageData(image, 0, 0);
+      painted = { kind, limit, colours };
+      if (selected) redraw(selected.index);
+    },
+    select(spot) {
+      const before = selected;
+      const index = spot && drawnAt(spot.at);
+      selected = spot && index !== null ? { index, times: spot.times } : null;
+      if (before) redraw(before.index);
+      if (selected) redraw(selected.index);
     },
   };
 }

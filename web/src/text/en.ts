@@ -79,7 +79,7 @@ export const en = {
     close: 'Close',
     walkingTitle: 'Walking times',
     walking: (speed: number, cell: number) =>
-      `From points along every street, we work out the walk along real streets and paths to the nearest place of each type, at an average pace of ${speed} km/h (about ${Math.round(speed * 2.5) / 10} km in 15 minutes). When you select a spot, we use the street closest to it, and choose a named street over an unnamed path if they are about as close. The map’s colours show what is typical in each ${cell}-metre square.`,
+      `From points along every street, we work out the walk along real streets and paths to the nearest place of each type, at an average pace of ${speed} km/h (about ${Math.round(speed * 2.5) / 10} km in 15 minutes). When you select a spot, we use the street closest to it, and choose a named street over an unnamed path if they are about as close. The map’s colours show what is typical in each ${cell}-metre square. The square you select changes to the exact result for your spot, so it can differ a little from the squares around it.`,
     countsTitle: 'What counts',
     counts: {
       groceries: 'Any supermarket, convenience store, greengrocer or frozen food shop, plus a few general shops that sell groceries, such as Home Bargains.',
