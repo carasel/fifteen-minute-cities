@@ -55,6 +55,27 @@ export const crossingsAt = (y: number, outline: readonly Segment[]): number[] =>
 export const isInsideRings = (position: LonLat, rings: readonly (readonly LonLat[])[]) =>
   isInside(position, rings.flatMap((ring) => segmentsOf(ring)));
 
+/** Leaves out points that would move a line by less than the given distance. */
+export function simplify(line: readonly LonLat[], metres: number): LonLat[] {
+  const { toMetres } = projectionAround(line[0] as LonLat);
+  const points = line.map(toMetres);
+  const keep = new Set([0, line.length - 1]);
+  const spans: [from: number, to: number][] = [[0, line.length - 1]];
+  for (let span = spans.pop(); span; span = spans.pop()) {
+    const [from, to] = span;
+    const straight: Segment = [points[from] as Point, points[to] as Point];
+    let [furthest, most] = [-1, metres];
+    for (let i = from + 1; i < to; i++) {
+      const away = distanceToSegment(points[i] as Point, straight);
+      if (away > most) [furthest, most] = [i, away];
+    }
+    if (furthest < 0) continue;
+    keep.add(furthest);
+    spans.push([from, furthest], [furthest, to]);
+  }
+  return line.filter((_, i) => keep.has(i));
+}
+
 /** Joins boundary pieces, which arrive in any order and direction, into closed rings. */
 export function joinRings(lines: readonly (readonly LonLat[])[]): LonLat[][] {
   const same = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];

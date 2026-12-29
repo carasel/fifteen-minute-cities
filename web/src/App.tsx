@@ -11,7 +11,7 @@ import { Method } from './components/Method.tsx';
 import { PlaceLabel } from './components/PlaceLabel.tsx';
 import { SearchBox } from './components/SearchBox.tsx';
 import { SpotDetails } from './components/SpotDetails.tsx';
-import { type AreaEntry, type City, nearbyPlaces, spotAt } from './data.ts';
+import { type AreaEntry, type City, nearbyPlaces, otherAreaAt, spotAt } from './data.ts';
 import { type MapProblem, MapView } from './map/MapView.tsx';
 import { createSearch } from './search/search.ts';
 import { amenityName, areaName, useText } from './text/index.ts';
@@ -82,6 +82,12 @@ export function Explorer({ city, areas = noAreas, chosen = null, failed = null, 
   const selectWithoutSearch = (at: LonLat | null) => {
     select(at);
     setSearches((n) => n + 1);
+  };
+  /** Selecting a spot in another area opens that area, as choosing it from the list does. */
+  const selectOnMap = (at: LonLat) => {
+    const other = otherAreaAt(areas, city.dataset, at);
+    if (!other) selectWithoutSearch(at);
+    else if (other !== chosen) onArea(other); // Otherwise it is already on its way.
   };
   // A new area starts afresh, but keeps the chosen time and score.
   const [shown, setShown] = useState(city);
@@ -156,7 +162,7 @@ export function Explorer({ city, areas = noAreas, chosen = null, failed = null, 
             label={
               opened && <PlaceLabel key={opened.place.osm} nearby={opened} typeName={typeName(opened.type)} onClose={() => setOpen(null)} />
             }
-            onSelect={selectWithoutSearch}
+            onSelect={selectOnMap}
             onOpen={(type) => setOpen({ type, fit: false })}
             onProblem={setMapProblem}
           />

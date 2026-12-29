@@ -1,6 +1,7 @@
 import type { AmenitySet, LonLat } from '../../core/config.ts';
 import { amenitySetSchema } from '../../core/config.ts';
 import { type Cell, cellAt, type Dataset, type DatasetIndex, latestOfEach, parseDataset, parseIndex, parseStreets, type Streets } from '../../core/dataset.ts';
+import { isInsideRings } from '../../core/geometry.ts';
 import type { Minutes } from '../../core/scoring.ts';
 import type { SpotLookup } from '../../core/streets.ts';
 import rawSets from '../../config/amenity-sets.json';
@@ -43,6 +44,12 @@ export const loadAreas = async (profile: string, signal?: AbortSignal): Promise<
 /** Results can only be compared if every area is known to have been built with the same rules. */
 export const canCompare = (areas: readonly AreaEntry[]) =>
   areas.length < 2 || (areas[0]?.rules !== undefined && areas.every((area) => area.rules === areas[0]?.rules));
+
+/** Which other area a spot outside this one is in, if any. */
+export const otherAreaAt = (areas: readonly AreaEntry[], { area }: Dataset, at: LonLat): string | null =>
+  isInsideRings(at, area.boundary)
+    ? null
+    : (areas.find((entry) => entry.area !== area.id && entry.outline && isInsideRings(at, entry.outline))?.area ?? null);
 
 export async function loadCity({ path, streets }: AreaEntry, signal?: AbortSignal): Promise<City> {
   const city = prepareCity(parseDataset(await read(path, signal)), defaultSet());
