@@ -1,4 +1,5 @@
-import type { LonLat } from './config.ts';
+import type { Area, LonLat } from './config.ts';
+import { clipRing, joinRings } from './geometry.ts';
 
 /** The parts of an OpenStreetMap (Overpass) reply that we use. */
 export interface OsmElement {
@@ -29,6 +30,16 @@ export function outlineOf(element: OsmElement): LonLat[][] {
       .map((m) => line(m.geometry))
       .filter((l) => l.length > 1);
   return [];
+}
+
+/** The closed rings around an area, trimmed if its settings ask for that. */
+export function boundaryOf(element: OsmElement, { label, within }: Pick<Area, 'label' | 'within'>): LonLat[][] {
+  const rings = joinRings(outlineOf(element));
+  if (rings.length === 0) throw new Error(`No boundary was found for ${label}.`);
+  if (!within) return rings;
+  const trimmed = rings.map((ring) => clipRing(ring, within)).filter((ring) => ring.length > 0);
+  if (trimmed.length === 0) throw new Error(`The "within" box for ${label} doesn't overlap its boundary.`);
+  return trimmed;
 }
 
 /** One representative position, or null if the element has none. */

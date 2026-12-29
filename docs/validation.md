@@ -1,8 +1,8 @@
 # Validation
 
-How far to trust the results of 28 December 2026 for Cardiff and the Vale of Glamorgan.
+How far to trust the results for Cardiff, the Vale of Glamorgan and Bristol. Cardiff and the Vale were checked using their results of 28 December 2026, and Bristol using those of 29 December.
 
-**In short:** walking times agree well with other route planners. The main weakness is missing places, above all pharmacies: about a fifth to a quarter are not in OpenStreetMap. Scores say what is nearby, not how good, frequent or pleasant to reach it is.
+**In short:** walking times agree well with other route planners. The main weakness is missing places, above all pharmacies: about a fifth to a quarter are not in OpenStreetMap, or a seventh in Bristol. Scores say what is nearby, not how good, frequent or pleasant to reach it is.
 
 ## Where scores could mislead
 
@@ -47,6 +47,18 @@ We compared 26 random walks in the same way, 18 of them outside the main towns. 
 
 The second planner is [OSRM](https://routing.openstreetmap.de). Nothing needed fixing. All of these planners use the same OpenStreetMap paths, so none would notice a path that is missing or closed.
 
+### Bristol
+
+We compared 20 random walks in the same way. 17 were within 1 minute. In the other three we were quicker:
+
+| Walk | Ours | Valhalla |
+|---|---|---|
+| Anthea Road to Ridgeway Playing Fields | 4 | 9 |
+| Bowring Close to Willmott Park | 7 | 14 |
+| Whitchurch Lane to Bridge Learning Campus | 5 | 10 |
+
+All three lead to grounds, as in Cardiff.
+
 ### Mistakes found and fixed
 
 - **Justin Close, Lakeside:** the map said 33 minutes to a GP. The real walk is about 22. Its 50-metre square also held unconnected footpaths behind the houses, which really are 33 minutes away, and they outnumbered the points on the Close. Times now come from the street itself.
@@ -73,6 +85,8 @@ For the Vale, the expected times come from Valhalla and OSRM:
 | St Brides Road, Wick (village with a shop) to groceries | 6 minutes or less | 3 | 3, 3 |
 | Heol Cae Pwll, Colwinston (village without a shop) to groceries | 45 minutes or more | 52 | 52, 52 |
 | Farm north-west of Llantwit Major (isolated home) to a GP | 40 minutes or more | 45 | 45, 48 |
+
+For Bristol, the build checks that Gloucester Road is 5 minutes or less from groceries, the middle of Blaise Castle Estate is 8 or more from them, and Central Library is 5 or less from a library. All three pass.
 
 ## Are the right places included?
 
@@ -126,6 +140,21 @@ Where a place is missing, nearby spots score lower than they should. For example
 - **Pharmacies no longer counted:** four mapped ones aren't on the NHS list: two called Well, M.W. Philips on Vere Street, and a shop at the airport. If one has only moved, its area will look worse served than it is.
 - **Other types** haven't been compared with an official list. We left out one airport newsagent that is mapped as a convenience store.
 
+### Bristol
+
+| Type | In our results, inside Bristol | Official | Compared by |
+|---|---|---|---|
+| Public libraries | 26 | [26](https://www.bristol.gov.uk/residents/libraries-and-archives/find-a-library/library-finder), plus a collection point we don't count | Name |
+| Pharmacies | 66 | 74 in the [NHS directory](https://digital.nhs.uk/services/organisation-data-service) | Position, within 150 metres |
+| GP surgeries | 47 sites | 37 practices in the NHS directory, plus their branches | Position, within 150 metres |
+
+- **Libraries:** Filwood Library is misspelt "Ellwood Library" in OpenStreetMap, but is counted. University and school libraries were removed.
+- **Pharmacies:** about 11 on the NHS list have nothing of ours nearby, including Bishport, Old School, Knowle, Whiteladies and three Vivo branches. Two we count are still named Lloyds and don't match the NHS list, so may have closed.
+- **GPs missing:** Armada Family Practice, Lennard Surgery, Grange Road Surgery and Compass Health.
+- **GPs we are unsure of:** we found no current NHS entry for Clyde House, Capel Road and Lodgeside surgeries, or for the Avonmouth Medical Centre at BS11 9DQ. We still count them. The Community Children's Health Partnership isn't a GP surgery, but is counted because a branch surgery is registered at its postcode.
+- **Primary schools:** names were compared with [Wikipedia's list](https://en.wikipedia.org/wiki/List_of_schools_in_Bristol). Private, special and referral schools were removed, along with St Barnabas, which closed in 2023.
+- **Other types** haven't been compared with an official list.
+
 ## Which squares are coloured
 
 A square is coloured if a home or residential street is within 50 metres of its middle. We compared distances with land mapped as residential in OpenStreetMap, using 20,000 random points in each area, and with random official postcodes (224 in Cardiff, 152 in the Vale):
@@ -157,14 +186,14 @@ This changed Cardiff's map too. It now has 109,128 coloured squares instead of 2
 
 ## Size and speed
 
-| | Cardiff | Vale of Glamorgan |
-|---|---|---|
-| Coloured squares | 109,128 | 73,344 |
-| Left out: no homes nearby | 128,746 | 466,115 |
-| Left out: homes, but no street or path nearby | 838 | 2,401 |
-| Overview, as downloaded by a visitor | 0.57 MB | 0.42 MB |
-| Times along streets, loaded afterwards | 1.32 MB | 0.83 MB |
-| Whole build, plus downloads | 26 seconds | 26 seconds |
+| | Cardiff | Vale of Glamorgan | Bristol |
+|---|---|---|---|
+| Coloured squares | 109,128 | 73,344 | 119,303 |
+| Left out: no homes nearby | 128,746 | 466,115 | 61,064 |
+| Left out: homes, but no street or path nearby | 838 | 2,401 | 563 |
+| Overview, as downloaded by a visitor | 0.57 MB | 0.42 MB | 0.65 MB |
+| Times along streets, loaded afterwards | 1.32 MB | 0.83 MB | 1.31 MB |
+| Whole build, plus downloads | 26 seconds | 26 seconds | About 20 seconds |
 
 We timed changing the walking time in a phone-sized browser window with the processor slowed down. These are the slowest of seven changes:
 
@@ -174,7 +203,7 @@ We timed changing the walking time in a phone-sized browser window with the proc
 | 4 times | Mid-range phone | 0.16 seconds | 0.24 seconds |
 | 6 times | Older phone | 0.23 seconds | 0.39 seconds |
 
-Our limit is half a second on a mid-range phone. It hasn't been tried on a real phone.
+Bristol hasn't been timed. Our limit is half a second on a mid-range phone. It hasn't been tried on a real phone.
 
 ## Colours
 

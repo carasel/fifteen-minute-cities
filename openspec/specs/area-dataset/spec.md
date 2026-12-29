@@ -7,7 +7,7 @@ Produces a dated, self-describing dataset for an area, which the map and future 
 ## Requirements
 
 ### Requirement: Areas are configuration
-The system SHALL build a dataset for any configured area with one documented command, and SHALL include Cardiff and the Vale of Glamorgan.
+The system SHALL build a dataset for any configured area with one documented command, and SHALL include Cardiff, the Vale of Glamorgan and Bristol. An area's configuration MAY trim its boundary to a box.
 
 #### Scenario: Building Cardiff
 - **WHEN** a maintainer runs the documented build command for Cardiff
@@ -16,6 +16,10 @@ The system SHALL build a dataset for any configured area with one documented com
 #### Scenario: Building another area
 - **WHEN** a maintainer adds an area's configuration and runs the build
 - **THEN** a dataset is produced without code changes
+
+#### Scenario: Boundary that runs far out to sea
+- **WHEN** an area's configuration gives a box
+- **THEN** only the part of the area inside the box is downloaded, scored and outlined on the map
 
 ### Requirement: Even coverage
 The system SHALL divide an area into cells about 25 metres across, and SHALL mark cells away from any usable path, or away from any home, as not scored.

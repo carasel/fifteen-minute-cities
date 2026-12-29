@@ -118,6 +118,14 @@ describe('a whole area', () => {
     expect(report.unscoredCells).toBe(80);
   });
 
+  test('scores only the part of the area inside its box', () => {
+    const within = { west: -1, south: -1, east: deg(500), north: 1 };
+    const { dataset } = calculateArea(data(), config, { ...config.areas[0]!, within }, walk, { buildDate: '2026-12-27', buildId: 'b', rulesFingerprint: 'f', cellMetres: 100 });
+    expect(dataset.cells).toHaveLength(10);
+    expect(times(data(), 0, 0)).toEqual(dataset.cells[0]?.[2]);
+    expect(Math.max(...dataset.area.boundary.flat().map(([lon]) => lon))).toBeCloseTo(deg(500), 5);
+  });
+
   test('uses the typical street in a cell, not whichever is nearest its middle', () => {
     // A short cut-through crosses the cell's centre, but most of its street is a long way round.
     const streets = [

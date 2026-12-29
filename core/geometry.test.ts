@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { LonLat } from './config.ts';
-import { distanceToSegment, isInsideRings, joinRings, PointIndex, projectionAround, simplify } from './geometry.ts';
+import { clipRing, distanceToSegment, isInsideRings, joinRings, PointIndex, projectionAround, simplify } from './geometry.ts';
 
 test('joins pieces given in any order and direction', () => {
   const rings = joinRings([[[0, 0], [1, 0]], [[0, 1], [1, 1]], [[1, 0], [1, 1]], [[0, 0], [0, 1]]]);
@@ -18,6 +18,15 @@ test('holes are outside', () => {
   expect(isInsideRings([1, 1], rings)).toBe(true);
   expect(isInsideRings([5, 5], rings)).toBe(false);
   expect(isInsideRings([11, 5], rings)).toBe(false);
+});
+
+test('trims a ring to a box', () => {
+  const box = { west: 0, south: 0, east: 2, north: 2 };
+  const trimmed = clipRing([[-5, 1], [1, 1], [1, 5], [-5, 5], [-5, 1]], box);
+  expect(trimmed[0]).toEqual(trimmed.at(-1));
+  expect(isInsideRings([0.5, 1.5], [trimmed])).toBe(true);
+  for (const outside of [[-1, 1.5], [0.5, 2.5], [1.5, 1.5]] as LonLat[]) expect(isInsideRings(outside, [trimmed])).toBe(false);
+  expect(clipRing([[5, 5], [6, 5], [6, 6], [5, 5]], box)).toEqual([]);
 });
 
 test('measures to the nearest part of a line', () => {
