@@ -123,6 +123,8 @@ const indexSchema = z.object({
       label: z.string().optional(),
       /** The rules' fingerprint. Datasets with the same one can be compared. */
       rules: z.string().optional(),
+      /** Roughly where the area is, so that a spot can be matched to an area before its results are loaded. */
+      outline: z.array(z.array(lonLat).min(4)).optional(),
     }),
   ),
 });

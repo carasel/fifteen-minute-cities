@@ -124,6 +124,37 @@ test('switching keeps the time and score, but clears the spot and search', async
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
 });
 
+test('selecting a spot in another area opens it, as choosing it does', async () => {
+  const { hold, release } = serve({ datasets: [CARDIFF, { ...VALE, outline: [[[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]] }] });
+  render(<App />);
+  await heading(CARDIFF_TITLE);
+  const select = (at: LonLat) => waitFor(() => (map.props['onSelect'] as (at: LonLat) => void)(at));
+  await select(GOOD);
+  await screen.findByText('8 of 8');
+  hold.add('vale-of-glamorgan.json');
+  const before = history.length;
+  await select([1.5, 1.5]);
+  expect(await screen.findByText('Loading the Vale of Glamorgan…')).toBeTruthy();
+  await select([1.6, 1.6]); // An impatient second try.
+  expect(history.length).toBe(before + 1);
+  release('vale-of-glamorgan.json');
+  await heading(VALE_TITLE);
+  expect(location.search).toBe('?area=vale-of-glamorgan');
+  expect(choice().value).toBe('vale-of-glamorgan');
+  expect(map.props).toMatchObject({ selected: null, spot: null });
+});
+
+test('a spot in no area, or in both, stays with the area on the page', async () => {
+  serve({ datasets: [CARDIFF, { ...VALE, outline: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]] }] });
+  render(<App />);
+  await heading(CARDIFF_TITLE);
+  await waitFor(() => (map.props['onSelect'] as (at: LonLat) => void)(GOOD));
+  expect(await screen.findByText('8 of 8')).toBeTruthy();
+  await waitFor(() => (map.props['onSelect'] as (at: LonLat) => void)([3, 3]));
+  expect(await screen.findByText(/outside Cardiff, so/)).toBeTruthy();
+  expect(location.search).toBe('');
+});
+
 test('works by keyboard, and focus stays on the choice', async () => {
   serve();
   render(<App />);

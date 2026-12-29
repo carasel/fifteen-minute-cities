@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { LonLat } from './config.ts';
-import { distanceToSegment, isInsideRings, joinRings, PointIndex, projectionAround } from './geometry.ts';
+import { distanceToSegment, isInsideRings, joinRings, PointIndex, projectionAround, simplify } from './geometry.ts';
 
 test('joins pieces given in any order and direction', () => {
   const rings = joinRings([[[0, 0], [1, 0]], [[0, 1], [1, 1]], [[1, 0], [1, 1]], [[0, 0], [0, 1]]]);
@@ -34,4 +34,10 @@ test('finds the nearest point within a limit', () => {
   expect(index.nearest([200, 0], 100)).toEqual({ index: 1, metres: 50 });
   expect(index.nearest([-119, -5], 100)?.index).toBe(2);
   expect(index.nearest([1000, 1000], 100)).toBeNull();
+});
+
+test('simplifying drops small wobbles, but keeps corners and the closing point', () => {
+  const ring: [number, number][] = [[0, 0], [0.005, 0.00001], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]];
+  expect(simplify(ring, 10)).toEqual([[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]]);
+  expect(simplify(ring, 0.5)).toEqual(ring);
 });

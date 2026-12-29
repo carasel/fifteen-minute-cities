@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Config } from '../core/config.ts';
 import { latestDataset, latestOfEach, parseDataset, parseIndex, parseStreets } from '../core/dataset.ts';
+import { isInsideRings } from '../core/geometry.ts';
 import { node, squareBoundary, way } from '../core/testing/fixtures.ts';
 import { buildArea } from './build-area.ts';
 import { amenitySelectors, correctionSelectors, downloadArea, searchBox } from './download.ts';
@@ -186,6 +187,9 @@ test('the index names each area and shows which were built with the same rules',
   expect([a?.label, b?.label]).toEqual(['Next door', 'Town']);
   expect(a?.rules).toBeTruthy();
   expect(a?.rules).toBe(b?.rules);
+  // So that a spot can be matched to an area before its results are loaded.
+  expect(isInsideRings([0.004, 0.004], a?.outline ?? [])).toBe(true);
+  expect(isInsideRings([0.02, 0.004], a?.outline ?? [])).toBe(false);
 });
 
 test('stops if no homes are found', async () => {

@@ -151,6 +151,14 @@ The system SHALL let people choose between all areas that have results, by touch
 - **WHEN** a person chooses the Vale of Glamorgan while viewing Cardiff
 - **THEN** the map, page title and wording change to the Vale, and the selected spot and search are cleared
 
+#### Scenario: Selecting a spot in another area
+- **WHEN** a person viewing Cardiff selects a spot on the map in the Vale of Glamorgan
+- **THEN** the Vale opens just as if they had chosen it, with no spot selected
+
+#### Scenario: Selecting a spot in no area
+- **WHEN** a person selects a spot that is in none of the areas
+- **THEN** the area stays the same and they are told that the spot is outside it
+
 #### Scenario: Area fails to load
 - **WHEN** the newly chosen area's results cannot be loaded
 - **THEN** the person is told, and can go back to the area they were viewing

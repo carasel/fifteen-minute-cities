@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { simplify } from '../core/geometry.ts';
 import { type Dataset, type DatasetIndex, emptyIndex, packDataset, packStreets, parseIndex, type Streets } from '../core/dataset.ts';
 
 /** Writes beside the target and then swaps, so a crash never leaves half a file. */
@@ -40,6 +41,18 @@ async function readIndex(path: string): Promise<DatasetIndex> {
   return parseIndex(JSON.parse(text));
 }
 
+/** Close enough to tell areas apart, and small enough not to slow the page's first download. */
+const OUTLINE_METRES = 10;
+/** Tiny rings can shrink to a line, which encloses nothing. */
+export const outlineOf = (boundary: Dataset['area']['boundary']) =>
+  boundary.map((ring) => simplify(ring, OUTLINE_METRES)).filter((ring) => ring.length >= 4);
+
+/** One dataset to a line, as outlines are long. */
+export const indexText = ({ datasets, ...rest }: DatasetIndex) =>
+  `{\n${Object.entries(rest).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)},\n`).join('')}  "datasets": [\n${datasets
+    .map((entry) => `    ${JSON.stringify(entry)}`)
+    .join(',\n')}\n  ]\n}\n`;
+
 /**
  * Saves a checked dataset next to earlier ones and lists it in the index.
  * The index comes last, so nothing points to files that are not there. If a
@@ -57,8 +70,17 @@ export async function publish(dataset: Dataset, streets: Streets, folder: string
   await replaceFile(join(folder, path), text);
   const datasets = [
     ...index.datasets.filter((d) => d.path !== path),
-    { area: area.id, profile: profile.id, sourceDate, path, streets: streetsPath, label: area.label, rules: dataset.rules.fingerprint },
+    {
+      area: area.id,
+      profile: profile.id,
+      sourceDate,
+      path,
+      streets: streetsPath,
+      label: area.label,
+      rules: dataset.rules.fingerprint,
+      outline: outlineOf(area.boundary),
+    },
   ].sort((a, b) => a.path.localeCompare(b.path));
-  await replaceFile(indexFile, `${JSON.stringify({ ...index, datasets }, null, 2)}\n`);
+  await replaceFile(indexFile, indexText({ ...index, datasets }));
   return { path, bytes: Buffer.byteLength(text) + Buffer.byteLength(streetsText) };
 }
