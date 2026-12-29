@@ -69,6 +69,11 @@ const area = z.strictObject({
   id,
   label: z.string().min(1),
   osmRelation: z.number().int().positive(),
+  /** Trims the boundary to a box, for areas whose legal limits run far out to sea. */
+  within: z
+    .strictObject({ west: z.number(), south: z.number(), east: z.number(), north: z.number() })
+    .refine((box) => box.west < box.east && box.south < box.north, 'west must be less than east, and south less than north')
+    .optional(),
   /** Places whose results we know. A build that contradicts one fails. */
   checks: z
     .array(
@@ -157,6 +162,7 @@ export type AmenityType = z.infer<typeof amenityType>;
 export type AmenitySet = z.infer<typeof amenitySet>;
 export type Profile = z.infer<typeof profile>;
 export type Area = z.infer<typeof area>;
+export type Box = NonNullable<Area['within']>;
 export type Correction = z.infer<typeof correction>;
 export type Homes = z.infer<typeof homes>;
 export type Config = z.infer<typeof configSchema>;

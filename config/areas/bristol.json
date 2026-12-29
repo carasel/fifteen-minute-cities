@@ -1,0 +1,26 @@
+{
+  "id": "bristol",
+  "label": "Bristol",
+  "osmRelation": 57539,
+  "within": { "west": -2.72, "south": 51.3, "east": -2.4, "north": 51.6 },
+  "checks": [
+    {
+      "name": "Gloucester Road, by the shops",
+      "point": [-2.5905, 51.4785],
+      "type": "groceries",
+      "maxMinutes": 5
+    },
+    {
+      "name": "Blaise Castle Estate, middle",
+      "point": [-2.638, 51.4985],
+      "type": "groceries",
+      "minMinutes": 8
+    },
+    {
+      "name": "Central Library, College Green",
+      "point": [-2.6012, 51.4517],
+      "type": "library",
+      "maxMinutes": 5
+    }
+  ]
+}

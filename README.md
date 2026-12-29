@@ -1,6 +1,6 @@
 # Fifteen-minute cities
 
-An interactive map showing which everyday places are within a short walk of any spot in an area. It covers Cardiff and, for a more rural comparison, the Vale of Glamorgan.
+An interactive map showing which everyday places are within a short walk of any spot in an area. It covers Cardiff, Bristol and, for a more rural comparison, the Vale of Glamorgan.
 
 For any spot it gives two scores:
 
@@ -18,12 +18,13 @@ npm ci
 npm run dev
 ```
 
-Then open http://localhost:5173. Results for both areas are included, so there is nothing else to download.
+Then open http://localhost:5173. Results for all three areas are included, so there is nothing else to download.
 
 ## Update the results
 
 ```
 npm run build-area -- cardiff
+npm run build-area -- bristol
 npm run build-area -- vale-of-glamorgan
 ```
 

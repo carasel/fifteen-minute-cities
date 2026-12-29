@@ -83,6 +83,13 @@ Add it to `config/amenity-sets.json` with an `id`, a `label` and its `types`. Ex
 4. Add some `checks`: places you know well, with the time you expect. The build fails if they come out wrong. See `config/areas/cardiff.json`.
 5. It now appears in the list of areas on the map. If its name needs "the" in a sentence, as in "the Vale of Glamorgan", add it to `areas` in `web/src/text/en.ts`.
 6. To make it the area people see first, change `area` in `web/src/settings.ts`.
+7. If you added corrections, rebuild the other areas too. Every build uses all corrections, so until then the map says the areas can't be compared.
+
+Some boundaries run far out to sea. Bristol's reaches 25 km down the Severn, which makes the build slow and the map zoom out. To trim one, add a box in degrees, as in `config/areas/bristol.json`:
+
+```json
+"within": {"west": -2.72, "south": 51.3, "east": -2.4, "north": 51.6}
+```
 
 ## Add a language
 

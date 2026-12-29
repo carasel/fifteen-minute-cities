@@ -1,11 +1,11 @@
 import { allCorrections, type Area, type Config, type LonLat, type Profile } from './config.ts';
 import { type Cell, type Dataset, FORMAT_VERSION, MAX_MINUTES, type Streets } from './dataset.ts';
-import { crossingsAt, distance, distanceToSegment, isInside, joinRings, type Point, PointIndex, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
+import { crossingsAt, distance, distanceToSegment, isInside, type Point, PointIndex, projectionAround, type Projection, type Segment, segmentsOf } from './geometry.ts';
 import { nearHomes } from './homes.ts';
 import { addressOf, displayName, matchPlaces } from './matching.ts';
 import { type Arrival, findNearest, type NearestResult } from './nearest.ts';
 import { buildNetwork, costFor, MAX_LINK_METRES, metresPerSecond, type Network } from './network.ts';
-import { type OsmElement, osmRef, outlineOf, positionOf } from './osm.ts';
+import { boundaryOf, type OsmElement, osmRef, outlineOf, positionOf } from './osm.ts';
 import { JOIN_METRES, nearestStreet } from './streets.ts';
 
 /** Small enough that parallel streets rarely share a cell on the overview. */
@@ -104,8 +104,7 @@ export function calculateArea(
   profile: Profile,
   details: { buildDate: string; buildId: string; rulesFingerprint: string; cellMetres?: number },
 ): { dataset: Dataset; streets: Streets; report: Report } {
-  const rings = joinRings(outlineOf(data.boundary));
-  if (rings.length === 0) throw new Error(`No boundary was found for ${area.label}.`);
+  const rings = boundaryOf(data.boundary, area);
   const all = rings.flat();
   const west = Math.min(...all.map((p) => p[0]));
   const east = Math.max(...all.map((p) => p[0]));

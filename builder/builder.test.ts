@@ -60,7 +60,7 @@ test('the real configuration is valid and has the agreed everyday set', () => {
 });
 
 test('searches at least an hour beyond the boundary', () => {
-  const [south, west, north, east] = searchBox(squareBoundary(0, 0, 1000, 1000), real.profiles[0]!);
+  const [south, west, north, east] = searchBox(squareBoundary(0, 0, 1000, 1000), { label: 'Test' }, real.profiles[0]!);
   const metres = 111_195;
   expect(west * metres).toBeLessThan(-4800);
   expect(south * metres).toBeLessThan(-4800);

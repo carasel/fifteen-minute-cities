@@ -1,4 +1,4 @@
-import type { LonLat } from './config.ts';
+import type { Box, LonLat } from './config.ts';
 
 export type Point = [x: number, y: number];
 export type Segment = [from: Point, to: Point];
@@ -94,6 +94,28 @@ export function joinRings(lines: readonly (readonly LonLat[])[]): LonLat[][] {
     if (ring.length >= 4) rings.push(ring);
   }
   return rings;
+}
+
+/** Trims a closed ring to a box. Returns an empty list if they don't overlap. */
+export function clipRing(ring: readonly LonLat[], box: Box): LonLat[] {
+  const sides = [
+    { axis: 0, limit: box.west, keep: 1 },
+    { axis: 0, limit: box.east, keep: -1 },
+    { axis: 1, limit: box.south, keep: 1 },
+    { axis: 1, limit: box.north, keep: -1 },
+  ] as const;
+  let points = ring.slice(0, -1);
+  for (const { axis, limit, keep } of sides) {
+    const isIn = (p: LonLat) => (p[axis] - limit) * keep >= 0;
+    points = points.flatMap((b, i) => {
+      const a = points.at(i - 1) as LonLat;
+      if (isIn(a) === isIn(b)) return isIn(b) ? [b] : [];
+      const t = (limit - a[axis]) / (b[axis] - a[axis]);
+      const crossing: LonLat = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return isIn(b) ? [crossing, b] : [crossing];
+    });
+  }
+  return points.length < 3 ? [] : [...points, points[0] as LonLat];
 }
 
 /** Finds nearby points quickly by sorting them into squares. */

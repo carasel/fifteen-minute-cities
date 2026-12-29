@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AreaData } from '../core/calculate.ts';
-import { allCorrections, type AmenityType, type Area, type Config, type Correction, type Profile, type TagRule } from '../core/config.ts';
+import { allCorrections, type AmenityType, type Area, type Config, type Correction, type LonLat, type Profile, type TagRule } from '../core/config.ts';
 import { MAX_MINUTES } from '../core/dataset.ts';
 import { projectionAround } from '../core/geometry.ts';
 import { metresPerSecond } from '../core/network.ts';
-import { type OsmElement, osmRef, outlineOf } from '../core/osm.ts';
+import { boundaryOf, type OsmElement, osmRef } from '../core/osm.ts';
 
 const ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const USER_AGENT = 'fifteen-minute-cities/0.1';
@@ -123,12 +123,10 @@ async function ask(query: string, options: DownloadOptions): Promise<Reply> {
 type Box = [south: number, west: number, north: number, east: number];
 
 /** The area's extent plus everything a traveller could reach from its edge. */
-export const searchBox = (boundary: OsmElement, profile: Profile): Box =>
-  boxAround(boundary, (MAX_MINUTES + 1) * 60 * metresPerSecond(profile));
+export const searchBox = (boundary: OsmElement, area: Pick<Area, 'label' | 'within'>, profile: Profile): Box =>
+  boxAround(boundaryOf(boundary, area).flat(), (MAX_MINUTES + 1) * 60 * metresPerSecond(profile));
 
-function boxAround(boundary: OsmElement, reach: number): Box {
-  const points = outlineOf(boundary).flat();
-  if (points.length === 0) throw new Error('The area has no boundary in OpenStreetMap.');
+function boxAround(points: readonly LonLat[], reach: number): Box {
   const lons = points.map((p) => p[0]);
   const lats = points.map((p) => p[1]);
   const [west, east] = [Math.min(...lons), Math.max(...lons)];
@@ -156,7 +154,7 @@ export async function downloadArea(
   if (!boundary) throw new Error(`OpenStreetMap has no area numbered ${area.osmRelation}.`);
 
   const within = (box: Box) => `[out:json][timeout:200][maxsize:1073741824][bbox:${box.join(',')}];`;
-  const settings = within(searchBox(boundary, profile));
+  const settings = within(searchBox(boundary, area, profile));
   const { homes } = config;
   const highways = [...profile.highways, ...profile.restrictedHighways].map(escapeRegex).join('|');
   log('Downloading streets and paths');
@@ -166,7 +164,7 @@ export async function downloadArea(
   if (homes) log('Downloading homes');
   const buildings =
     homes &&
-    (await ask(`${within(boxAround(boundary, homes.metres))}(${selectors(homes.buildings.map((rule) => rule.tags)).join(';')};);out tags center;`, options));
+    (await ask(`${within(boxAround(boundaryOf(boundary, area).flat(), homes.metres))}(${selectors(homes.buildings.map((rule) => rule.tags)).join(';')};);out tags center;`, options));
 
   if (buildings?.elements.length === 0) throw new Error('No homes were found, so no part of the area can be scored.');
   if (streets.elements.length === 0) throw new Error('No streets were found, so nothing can be calculated.');
