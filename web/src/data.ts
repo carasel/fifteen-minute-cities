@@ -29,7 +29,8 @@ export const defaultSet = (): AmenitySet => {
 };
 
 async function read(path: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal });
+  // Always ask whether the file has changed. If it hasn't, the browser's own copy is used.
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error(`${path} could not be loaded (${response.status}).`);
   return response.json();
 }
