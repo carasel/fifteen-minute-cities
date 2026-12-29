@@ -48,6 +48,8 @@ This runs the type check, lint and tests. `npm run build` makes the finished sit
 
 Every push to `main` publishes the site to GitHub Pages at https://carasel.github.io/fifteen-minute-cities/, as long as the tests pass. The repository's Pages source must be set to GitHub Actions.
 
+Pages lets browsers reuse files for ten minutes, so the site checks for newer results and a newer version of itself each time it opens, and reloads once if it finds one.
+
 ## Find your way around
 
 | Folder | What it holds |

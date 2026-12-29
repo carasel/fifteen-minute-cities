@@ -85,6 +85,17 @@ The system SHALL explain in plain language when the results or background map ca
 - **WHEN** the background map fails to load but the dataset loads
 - **THEN** the coloured results and search remain usable
 
+### Requirement: Latest version on opening
+Each time it is opened, the map SHALL check for newer results and a newer version of itself, and SHALL still work if the check fails.
+
+#### Scenario: Visiting soon after an update
+- **WHEN** a person who has a saved copy opens the map after a new version is published
+- **THEN** the page reloads once and shows the new version
+
+#### Scenario: Check fails
+- **WHEN** the check for a newer version fails or is slow
+- **THEN** the map carries on with the version it has
+
 ### Requirement: Nearest places on the map
 When a scored spot is selected, the system SHALL mark the nearest place of each amenity type on the map with an icon for its type.
 
