@@ -2,6 +2,8 @@
 export const en = {
   title: (area: string) => `How walkable is ${area}?`,
   intro: (area: string) => `See which everyday places are within a walk of any spot in ${area}.`,
+  /** The page's title until an area has loaded. */
+  anyTitle: 'How walkable is it?',
   loading: 'Loading the map…',
   /** `inSentence` is for the middle of a sentence. Areas not listed here use the label from their config. */
   areas: {
@@ -153,6 +155,12 @@ export const en = {
     background: 'The background map isn’t available right now, but the results and search still work.',
     map: 'Your browser can’t draw the map, but you can still search for a postcode or address.',
   },
+  /** Credits for map data, by the name of the source. */
+  credits: {
+    OpenStreetMap: '© OpenStreetMap contributors, available under the Open Database Licence',
+  } as Record<string, string>,
+  /** Words for the map's own buttons. */
+  mapParts: { map: 'Map', pin: 'Selected spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out', credits: 'Show or hide credits' },
   mapLabel: (area: string) => `Map of ${area}, coloured by score. Use search to look up a place without the map.`,
   date: (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
 };

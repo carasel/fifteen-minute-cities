@@ -4,6 +4,7 @@ import { type Cell, cellAt, type Dataset, type DatasetIndex, latestOfEach, parse
 import { isInsideRings } from '../../core/geometry.ts';
 import type { Minutes } from '../../core/scoring.ts';
 import type { SpotLookup } from '../../core/streets.ts';
+import { fetchOrSaved, keepOnly } from './saved.ts';
 import rawSets from '../../config/amenity-sets.json';
 
 /** One area's dataset, and how the active set of amenities reads it. */
@@ -28,19 +29,18 @@ export const defaultSet = (): AmenitySet => {
   return sets.find((set) => set.default) as AmenitySet;
 };
 
-async function read(path: string, signal?: AbortSignal): Promise<unknown> {
-  // Always ask whether the file has changed. If it hasn't, the browser's own copy is used.
-  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal, cache: 'no-cache' });
-  if (!response.ok) throw new Error(`${path} could not be loaded (${response.status}).`);
-  return response.json();
-}
+const addressOf = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const read = async (path: string, signal?: AbortSignal): Promise<unknown> => (await fetchOrSaved(addressOf(path), signal)).json();
 
 /** The newest results for one area, as listed in the index. */
 export type AreaEntry = DatasetIndex['datasets'][number];
 
 /** Every area that has results. */
-export const loadAreas = async (profile: string, signal?: AbortSignal): Promise<AreaEntry[]> =>
-  latestOfEach(parseIndex(await read('index.json', signal)), profile);
+export async function loadAreas(profile: string, signal?: AbortSignal): Promise<AreaEntry[]> {
+  const areas = latestOfEach(parseIndex(await read('index.json', signal)), profile);
+  void keepOnly(['index.json', ...areas.flatMap(({ path, streets }) => (streets ? [path, streets] : [path]))].map(addressOf));
+  return areas;
+}
 
 /** Results can only be compared if every area is known to have been built with the same rules. */
 export const canCompare = (areas: readonly AreaEntry[]) =>
