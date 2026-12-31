@@ -24,8 +24,9 @@ People need different things nearby. Someone without children may not care about
 | Entertainment | **Cinema**, **theatre**, **music or comedy venue** | Yes |
 | Worship | **Church, mosque, gurdwara, Hindu temple, synagogue, Buddhist centre** | Yes |
 
-- Remember people's choices in their own browser and keep them when switching area. There are no accounts, and which types someone chose is never sent anywhere.
+- Remember people's choices in their own browser and keep them when switching area. There are no accounts.
 - Load results for the new types only when someone's choice needs them, so a first visit stays about as quick as now.
+- Save each type's results in its own file, and save it again only when it has changed, so that rebuilding takes little extra space.
 - Mark types whose places have not yet been checked by hand in the area shown.
 
 This needs no server or database, so running costs stay at zero.
@@ -33,7 +34,7 @@ This needs no server or database, so running costs stay at zero.
 ### Out of scope
 
 - **Expected later:** members-only places, such as gyms and private health clubs with pools, as types of their own. Bars and takeaways too.
-- Links that share someone's choices. They could reveal a person's faith or family situation, so they need separate thought.
+- Links that share someone's choices.
 - Making some types count more than others.
 - Mixing within a group, such as counting a pub as one type and "café or restaurant" as another.
 - Separate types for each sport or Christian denomination.
@@ -49,14 +50,14 @@ This needs no server or database, so running costs stay at zero.
 
 - `amenity-catalogue`: adds groups, combined types and rules for the new types.
 - `access-scoring`: scores use the types a person has chosen, not a fixed set.
-- `area-dataset`: results for types outside the default set are stored apart, may be empty without stopping the build, and record whether they have been checked.
+- `area-dataset`: results for types outside the default set may be empty without stopping the build, and record whether they have been checked. Unchanged results are stored once.
 - `map-explorer`: spot details, map markers, cautions and the legend follow the chosen types.
 
 ## Impact
 
 - **Configuration:** new types, groups, icons and corrections. Secondary schools, pools, theatres, music and comedy venues, and places of worship with no recorded faith need checking by hand in Cardiff, Bristol and the Vale of Glamorgan. Cardiff comes first.
-- **Dataset:** format version 3, extra files for each group, and a rebuild of all three areas.
-- **Download:** a first visit stays at about 1.9 MB for Cardiff. Each extra type adds about 0.16 MB, loaded only when its group is needed. Loading everything would take about 5 MB.
+- **Dataset:** format version 3, with files for each type, and a rebuild of all three areas.
+- **Download:** a first visit stays at about 1.9 MB for Cardiff. Each extra type adds about 0.16 MB, loaded only when chosen. Loading everything would take about 5 MB.
 - **Website:** a new panel, and changes to scoring, the legend, spot details, map markers and the explanation of the method.
 - **Hosting and outside services:** no change.
 - **Other planned work:** `account-for-hills` also changes the dataset and rebuilds results. Build one after the other, not both at once.

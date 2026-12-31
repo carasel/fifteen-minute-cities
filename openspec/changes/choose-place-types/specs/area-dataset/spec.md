@@ -15,16 +15,27 @@ The system SHALL check a dataset before publishing it, and SHALL leave the curre
 
 ## ADDED Requirements
 
-### Requirement: Extra types are stored apart
-Each dataset SHALL keep results for types outside the default set separate from the default results, by group, so that each group can be loaded alone.
+### Requirement: Each type can be loaded alone
+Each dataset SHALL keep the results for each amenity type separate, so that the map can load only the types it needs.
 
 #### Scenario: Default results stay small
 - **WHEN** a type outside the default set is added and an area is rebuilt
 - **THEN** the results loaded on a first visit do not grow with the new type's times
 
-#### Scenario: Files from different builds
-- **WHEN** a group's results come from a different build than the default results
-- **THEN** they are refused, not combined
+### Requirement: Unchanged results are stored once
+When an area is rebuilt, the system SHALL store again only the results that differ from those already stored, and SHALL keep every earlier dataset complete and readable.
+
+#### Scenario: One type changes
+- **WHEN** an area is rebuilt and only its primary school results differ
+- **THEN** new results are stored for primary schools, and the new dataset reuses the stored results for every other type
+
+#### Scenario: Nothing changes
+- **WHEN** an area is rebuilt from newer source data and no times or places differ
+- **THEN** the new dataset has the newer source date and reuses all the stored results
+
+#### Scenario: Opening an earlier dataset
+- **WHEN** an earlier dataset is read after later rebuilds
+- **THEN** it gives the same times and places as when it was built
 
 ### Requirement: Checked types are recorded
 Each dataset SHALL record which types need their places checked by hand and have not been checked for its area.

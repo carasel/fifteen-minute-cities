@@ -116,35 +116,45 @@ Today a build fails if any type has no places. That still applies to the default
 
 They stay in the results, and still count if chosen, so that scores in different areas are always out of the same total.
 
-### 7. Store extra types by group
+### 7. One file per type, stored once
 
-The existing two files keep the eight default columns. Each group with other types gets two more, with the same strips and street points, so they hold only times and places:
+Today each build saves two whole files per area, even when almost nothing has changed. Comparing the five rebuilds saved between 28 and 30 December 2026, two changed no times at all and three changed one type each. The squares and streets were identical every time.
+
+So results are split into parts, each named after a fingerprint of its contents:
 
 ```
-2026-12-31.json                      default types: overview
-2026-12-31.streets.json              default types: along streets
-2026-12-31.worship.json              one group's other types: overview
-2026-12-31.worship.streets.json      one group's other types: along streets
+cardiff/walk-average/
+  2026-12-31.json                     date, sources, rules, boundary, and which parts to use
+  parts/squares.3fa1c2.json           which squares are scored
+  parts/streets.b07d44.json           street names and points
+  parts/library.91e0aa.json           library: places, and times for squares
+  parts/library.streets.5c2f18.json   library: times along streets
 ```
 
-A group's files load when the choice needs a column the default files lack. The overview comes first, so the map recolours without waiting for street times. The largest group, worship, is about 1.1 MB in all.
+The builder works out each part's name and saves it only if that file isn't already there. Two builds with the same library results therefore share the same library files. Parts are written first, then the dated file, then the index, so nothing ever points to a missing file.
 
-Every file carries the build's `buildId`, as the street file does now, and a mismatch is refused. Saved copies for offline use follow the existing rules in `web/src/saved.ts`: `keepOnly` must list the group files too, or they would be deleted on each visit.
+For names to match, equal results must give equal files. Each type therefore lists its own places, in order of OSM reference, and parts contain no dates or build numbers.
+
+The map loads the default types' parts at first and others when a choice needs them. The parts for squares come before those for streets, so the map recolours without waiting. A whole group counted as one needs only the combined type's parts.
+
+This has two more benefits:
+- Parts can't be mixed up between builds, because the dated file names exactly which ones it uses. `buildId` is no longer needed.
+- A part never changes once saved, so a returning visitor's saved copy can be used without asking the server. `keepOnly` in `web/src/saved.ts` must keep the parts named by each area's latest dataset.
 
 *Alternatives:*
-- **One file per type** is the smallest download, but asking for a file called "mosque" would tell the web host what someone chose. By group, the host can learn at most that someone is interested in some place of worship.
-- **One file for all extra types** reveals even less, but costs about 3.2 MB to add a single type.
-- **Everything in the existing files** would make every visitor download about 5 MB.
+- **Skip saving when nothing at all has changed.** Simpler, but it saves everything again when one type changes, as happened in three of the five rebuilds.
+- **Store differences between builds.** This would save more when a few streets change, but the browser or builder would have to rebuild results from a chain of files. It isn't worth it unless storage becomes a real problem.
+- **Keep the default eight together.** Fewer requests on a first visit (about 5 instead of 20), but one changed type would save all eight again.
 
-**Format.** `combines` and `notWithin` appear in the rules recorded in each dataset, which the current reader rejects, so the dataset version goes from 2 to 3. Versions 1 and 2 stay readable, and show default scores only. The index keeps its own version, 1, and gains an optional list of group files for each entry.
+**Limit of this approach.** If a street or scored square is added or removed, positions shift, so every type's file for that area may be saved again. That didn't happen in these rebuilds, which were only days apart, but will over months.
+
+**Format.** The dataset version goes from 2 to 3. Versions 1 and 2 stay readable, and show default scores only. The index keeps its own version, 1. Existing files are left as they are.
 
 ### 8. Save choices in the browser's local storage
 
 Save the ticked types and each group's switch with a version number. Read them defensively: ignore unknown types, and use the default if the data is damaged or nothing valid is left. If storage is blocked, keep choices in memory.
 
 Save only when someone changes something, and delete the entry on reset. People who never customise then follow any later change to the default.
-
-Which faith someone ticks can be sensitive. It never leaves the device, but others who use the same browser could see it. The panel says choices are saved in this browser, next to the reset button.
 
 ### 9. The panel
 
@@ -158,7 +168,7 @@ A group counted as one appears once in the details and once on the map. If all i
 
 A type in configuration can say `needsChecking`, and each area lists the types `checked` there. A dataset records the difference, and the panel marks those types. A new area is therefore marked as unchecked until someone says otherwise.
 
-Whether an area has been checked is not part of the rules fingerprint, because it doesn't change what counts. Corrections are, and they apply in every area, so all areas are rebuilt together after a round of checking. Otherwise the page would say they can't be compared.
+Whether an area has been checked is not part of the rules fingerprint, because it doesn't change what counts. Corrections are, and they apply in every area, so all areas are rebuilt together after a round of checking. Otherwise the page would say they can't be compared. Areas whose results don't change take almost no extra space.
 
 ## Effect on later additions
 
@@ -166,7 +176,7 @@ Whether an area has been checked is not part of the rules fingerprint, because i
 - **Harder:** every new area needs more places checked by hand.
 - **Harder:** more travel profiles multiply the number and size of files kept in the repository.
 - **Slightly harder:** comparison over time must read all three format versions, and can compare the new types only from their first build.
-- **Hills:** `account-for-hills` adds optional fields to the same dataset and rebuilds Cardiff. The two don't conflict in principle, but whichever is built second must be rebased on the first and rebuild every area.
+- **Hills:** `account-for-hills` adds optional fields to the same dataset and rebuilds Cardiff. The two don't conflict in principle, but whichever is built second must be rebased on the first and rebuild every area. Hills would change most times, so nearly every part would be saved again once.
 
 ## Risks / Trade-offs
 
@@ -174,10 +184,10 @@ Whether an area has been checked is not part of the rules fingerprint, because i
 - [Public pools are missing or mislabelled in OSM] → Check every one against council and operator lists, and record the result in `docs/validation.md`.
 - [Checking three areas takes a long time] → Publish with unchecked types marked, and check Cardiff first.
 - [People compare scores based on different choices] → Always show whether the default is in use and how many types count.
-- [The web host can see which groups' files are requested] → Never request by type, and explain in the privacy note that extra results load by group.
 - [Cinemas, performance venues and some faiths have very few places, so most spots miss them] → They are off by default, and spot details still show the time up to an hour.
 - [One place may serve as two types, such as a café that is also a pub] → Accept that it counts for each when counted separately.
-- [Stored results grow to several times their size, and every build is kept] → Three areas now take about 19 MB a build before compression. Measure the new figure, and rebuild only when needed. Free hosting on GitHub Pages limits a site to 1 GB.
+- [Stored results grow, and GitHub Pages limits a site to 1 GB] → Three areas now take about 19 MB for every build. The first build with all types is likely to take about 50 MB, and later ones only what has changed. If that isn't enough, leave earlier datasets out of the published site and keep them in the repository.
+- [A first visit makes about 20 small requests instead of 3] → Measure it on a slow connection, and combine the default types' files if it is noticeably slower.
 - [More data and recolouring work on older phones] → Measure both, against the existing half-second limit for recolouring.
 
 ## Migration Plan

@@ -95,20 +95,12 @@ The system SHALL keep at least one type ticked, and SHALL explain why when someo
 - **WHEN** a person tries to untick the only ticked type
 - **THEN** it stays ticked and they see that at least one type is needed
 
-### Requirement: Choices are remembered privately
-The system SHALL remember a person's choices on their own device only and SHALL say so beside the choices. It SHALL NOT send which types are chosen, and any request for extra results SHALL identify no more than the group they belong to.
+### Requirement: Choices are remembered
+The system SHALL remember a person's choices in their own browser until they reset them.
 
 #### Scenario: Coming back
 - **WHEN** a person returns later in the same browser
 - **THEN** their earlier choices are still in place
-
-#### Scenario: Choosing a faith
-- **WHEN** a person ticks mosque
-- **THEN** the page requests the same files as it would for any other place of worship
-
-#### Scenario: Forgetting choices
-- **WHEN** a person selects reset
-- **THEN** the remembered choices are deleted from their device
 
 #### Scenario: Browser does not allow saving
 - **WHEN** the browser blocks saved data
