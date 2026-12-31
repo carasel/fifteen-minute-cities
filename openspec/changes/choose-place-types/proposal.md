@@ -16,7 +16,8 @@ People need different things nearby. Someone without children may not care about
 
 | Group | Types (new ones in bold) | Has the switch |
 |---|---|---|
-| Everyday | Groceries, GP, pharmacy, library | No |
+| Everyday | Groceries, **large supermarket**, library | No |
+| Health | GP, pharmacy, **hospital**, **A&E** | No |
 | Schools | Primary school, **secondary school** | No |
 | Outdoors and sport | Park, **playground**, **sports pitch**, **public swimming pool** | No |
 | Getting around | Bus stop, train station or tram stop | Yes |
@@ -55,9 +56,9 @@ This needs no server or database, so running costs stay at zero.
 
 ## Impact
 
-- **Configuration:** new types, groups, icons and corrections. Secondary schools, pools, theatres, music and comedy venues, and places of worship with no recorded faith need checking by hand in Cardiff, Bristol and the Vale of Glamorgan. Cardiff comes first.
+- **Configuration:** new types, groups, icons and corrections. Large supermarkets, hospitals, A&E departments, secondary schools, pools, theatres, music and comedy venues, and places of worship with no recorded faith need checking by hand in Cardiff, Bristol and the Vale of Glamorgan. Cardiff comes first.
 - **Dataset:** format version 3, with files for each type, and a rebuild of all three areas.
-- **Download:** a first visit stays at about 1.9 MB for Cardiff. Each extra type adds about 0.16 MB, loaded only when chosen. Loading everything would take about 5 MB.
+- **Download:** a first visit stays at about 1.9 MB for Cardiff. Each extra type adds about 0.16 MB, loaded only when chosen. Loading everything would take about 5.5 MB.
 - **Website:** a new panel, and changes to scoring, the legend, spot details, map markers and the explanation of the method.
 - **Hosting and outside services:** no change.
 - **Other planned work:** `account-for-hills` also changes the dataset and rebuilds results. Build one after the other, not both at once.

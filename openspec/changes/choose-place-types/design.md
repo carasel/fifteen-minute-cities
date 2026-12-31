@@ -21,6 +21,8 @@ Places to check by hand, from OpenStreetMap (OSM) on 30 and 31 December 2026, in
 | Possible public pools | 5 | 5 | 2 |
 | Places of worship with no recorded faith | 3 | 1 | 3 |
 
+Across all three areas there are also 183 supermarkets, 48 of them without a mapped outline, and 25 places labelled as hospitals.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -88,6 +90,9 @@ These use the existing three layers: categories, names, then corrections.
 | Bus stop | bus stop |
 | Train station or tram stop | railway station, halt or tram stop |
 | Café, pub, restaurant | the matching `amenity` value |
+| Large supermarket | `shop=supermarket` belonging to a chain listed in configuration (Aldi, Asda, Lidl, Morrisons, Sainsbury's, Tesco, Waitrose), leaving out names such as Express, Local and Little; other large shops by correction |
+| Hospital | `amenity=hospital`, corrected by hand to leave out private hospitals, hospices, laboratories and single-specialty units |
+| A&E | a mapped emergency entrance (`emergency=emergency_ward_entrance`), or a hospital added by correction where the entrance isn't mapped |
 | Secondary school | state school identified as secondary by tag, name or correction; all-through schools count here and as primary |
 | Public swimming pool | leisure centre listing swimming, or a pool marked as open to the public; not members-only clubs such as David Lloyd |
 | Sports pitch | `leisure=pitch`, any sport, outside school grounds |
@@ -103,6 +108,12 @@ Two additions to the matcher are needed:
 - **Unrecorded faith**: a place of worship with no `religion` tag goes to the build report once, not once per faith.
 
 Some secondary schools' names don't show their level, as with primaries, so the unclear ones need checking against published lists. Pools, theatres, and music and comedy venues are few enough to check every one.
+
+**Large supermarkets.** OSM labels a small Co-op and a Tesco Extra the same way. Mapped outlines show a clear difference: of 58 listed-chain branches with an outline, 56 are between 1,200 and 11,500 square metres, while only 7 other shops are over 1,000. We use the chain, not the outline, because a quarter of supermarkets have no outline, and chain rules need no new code. Outlines help the checking instead: look at any listed branch under 1,000 square metres or without an outline, and any other shop over 1,000.
+
+Groceries still counts every food shop, so the default is unchanged. Someone who ticks both types counts a large supermarket twice, which is their choice to make.
+
+**Hospitals and A&E.** The `emergency` label is unreliable. In Bristol it is on a maternity hospital, and in Cardiff it is missing from the University Hospital of Wales, whose emergency entrance is mapped separately. There are few enough to check every one. The description says that these are walking times, and to call 999 in an emergency.
 
 Music and comedy venues have no consistent label. In Cardiff, Utilita Arena is a music venue, Tramshed an arts centre, Clwb Ifor Bach a nightclub, The Globe an events venue, and the Glee Club and Saint David's Hall theatres. The existing `qualify` rule suits this: it counts clear cases and reports the rest for review. A venue mapped only as a pub needs a correction to be counted.
 
@@ -160,7 +171,7 @@ Save only when someone changes something, and delete the entry on reset. People 
 
 Use a collapsible section among the colouring controls, closed by default, with a summary such as "Counting the 8 everyday types" or "Counting 5 types you chose". Inside, each group is a labelled set of checkboxes. The switch is a pair of radio buttons shown when at least two of the group's types are ticked. Standard controls give keyboard and screen reader support.
 
-With every type counted separately there are 24, too many legend steps for a phone. Above 10 types, the legend shows a continuous scale with a few labelled values.
+With every type counted separately there are 27, too many legend steps for a phone. Above 10 types, the legend shows a continuous scale with a few labelled values.
 
 A group counted as one appears once in the details and once on the map. If all its types are ticked it uses the combined type's icon; otherwise it uses the icon of the member that is nearest.
 
@@ -186,7 +197,7 @@ Whether an area has been checked is not part of the rules fingerprint, because i
 - [People compare scores based on different choices] → Always show whether the default is in use and how many types count.
 - [Cinemas, performance venues and some faiths have very few places, so most spots miss them] → They are off by default, and spot details still show the time up to an hour.
 - [One place may serve as two types, such as a café that is also a pub] → Accept that it counts for each when counted separately.
-- [Stored results grow, and GitHub Pages limits a site to 1 GB] → Three areas now take about 19 MB for every build. The first build with all types is likely to take about 50 MB, and later ones only what has changed. If that isn't enough, leave earlier datasets out of the published site and keep them in the repository.
+- [Stored results grow, and GitHub Pages limits a site to 1 GB] → Three areas now take about 19 MB for every build. The first build with all types is likely to take about 55 MB, and later ones only what has changed. If that isn't enough, leave earlier datasets out of the published site and keep them in the repository.
 - [A first visit makes about 20 small requests instead of 3] → Measure it on a slow connection, and combine the default types' files if it is noticeably slower.
 - [More data and recolouring work on older phones] → Measure both, against the existing half-second limit for recolouring.
 

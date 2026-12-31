@@ -20,6 +20,39 @@ The system SHALL support a combined type whose places are exactly those of its m
 - **WHEN** a reviewed correction removes a place from the only member type it belonged to
 - **THEN** it no longer counts towards the combined type either
 
+### Requirement: Large supermarkets
+The system SHALL provide a type for supermarkets big enough for a full weekly shop, separate from groceries. A large supermarket SHALL count as both types.
+
+#### Scenario: Small branch of a large chain
+- **WHEN** the nearest food shop is a Tesco Express
+- **THEN** it counts as groceries but not as a large supermarket
+
+#### Scenario: Large supermarket nearby
+- **WHEN** a person has ticked both types and one large supermarket is the nearest of each
+- **THEN** both types are reached
+
+#### Scenario: Large supermarket instead of groceries
+- **WHEN** a person ticks large supermarket and unticks groceries
+- **THEN** corner shops and small branches no longer affect their scores
+
+### Requirement: Hospitals treat the general public
+The system SHALL count a hospital only where it is publicly funded and the public attend for a range of general care.
+
+#### Scenario: Not a general hospital
+- **WHEN** the source data labels a private hospital, hospice, laboratory or single-specialty unit as a hospital, and a rule or correction identifies it as such
+- **THEN** it does not count as a hospital
+
+### Requirement: A&E departments
+The system SHALL count an A&E only where a full emergency department is open to anyone at all hours, and SHALL time the walk to its public entrance where that is mapped.
+
+#### Scenario: Hospital without an emergency department
+- **WHEN** a hospital has no emergency department, or only a minor injuries unit
+- **THEN** it does not count as an A&E
+
+#### Scenario: Large hospital site
+- **WHEN** a hospital's emergency entrance is mapped and is 10 minutes further than the edge of its grounds
+- **THEN** the time to A&E is to the entrance, not the edge
+
 ### Requirement: Secondary schools are identified in any language
 The system SHALL identify state secondary schools from explicit school-level data, recognised name patterns including Welsh ones, or a reviewed correction, with corrections taking priority.
 

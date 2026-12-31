@@ -24,7 +24,9 @@
 - [ ] 3.4 Add secondary school, and verify tests cover English and Welsh names, an all-through school and an unclear one
 - [ ] 3.5 Add public swimming pool, and verify tests cover a leisure centre with a pool, a private pool and a members-only club
 - [ ] 3.6 Add theatre and music or comedy venue, and verify tests cover a comedy club labelled as a theatre, a venue counting as both, and an unclear events venue
-- [ ] 3.7 Add an icon for every new type and combined type, and verify a test finds none missing
+- [ ] 3.7 Add large supermarket, and verify tests cover a large branch, a Tesco Express, an unlisted chain and one added by correction, and that groceries matches the same places as before
+- [ ] 3.8 Add hospital and A&E, and verify tests cover a private hospital left out by correction, a hospital without an emergency department, and a time measured to the emergency entrance
+- [ ] 3.9 Add an icon for every new type and combined type, and verify a test finds none missing
 
 ## 4. Check Cardiff by hand
 
@@ -33,7 +35,9 @@ Each correction records its source. Places just outside the boundary count too, 
 - [ ] 4.1 Check unclear secondary schools and places of worship with no recorded faith, and verify the build report lists none unresolved
 - [ ] 4.2 Check every possible public pool, and known public pools that may be missing, against council and operator lists; verify the comparison is in `docs/validation.md`
 - [ ] 4.3 Check every possible theatre and music or comedy venue, including ones mapped as pubs or nightclubs, and verify the build report lists none unresolved
-- [ ] 4.4 Add known-place checks for at least a train station, a secondary school and a public pool, verify the build fails if one is wrong, and mark these types as checked for Cardiff
+- [ ] 4.4 Check large supermarkets of unexpected size or without an outline, and other shops over 1,000 square metres; verify each decision that differs from the rules has a correction
+- [ ] 4.5 Check every hospital and A&E against the local NHS's published list, and verify the comparison is in `docs/validation.md`
+- [ ] 4.6 Add known-place checks for at least a train station, a large supermarket, an A&E, a secondary school and a public pool, verify the build fails if one is wrong, and mark these types as checked for Cardiff
 
 ## 5. Choice and scoring
 
@@ -48,7 +52,7 @@ Each correction records its source. Places just outside the boundary count too, 
 - [ ] 6.2 Show in the closed panel whether the default or a custom choice is in use and how many types count, and verify with tests for a returning visitor and a remembered choice that fails to load
 - [ ] 6.3 Show in the panel when results are updating, when a type is unchecked or absent in this area, and when an area's results are too old for choosing; verify each with a test
 - [ ] 6.4 Update the map colours, markers, labels, spot details and cautions to follow the choice, and verify tests cover a "café or pub" entry with one marker, and unticking a type whose label is open
-- [ ] 6.5 Adapt the legend to any number of types, and verify with 1, 8 and 24 types at 320 pixels wide
+- [ ] 6.5 Adapt the legend to any number of types, and verify with 1, 8 and 27 types at 320 pixels wide
 - [ ] 6.6 Add text for every new type, group, note and limit, and verify a test finds no type or group without a name and no type without a description
 
 ## 7. Publish all areas
