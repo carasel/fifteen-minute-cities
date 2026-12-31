@@ -53,6 +53,35 @@ The system SHALL count an A&E only where a full emergency department is open to 
 - **WHEN** a hospital's emergency entrance is mapped and is 10 minutes further than the edge of its grounds
 - **THEN** the time to A&E is to the entrance, not the edge
 
+### Requirement: Dentists
+The system SHALL count any dental practice open to the public, and SHALL say that it does not know whether a practice takes publicly funded or new patients.
+
+#### Scenario: Reading what counts
+- **WHEN** a person reads what counts as a dentist
+- **THEN** they are told that a practice may be private or not taking new patients
+
+### Requirement: Post offices
+The system SHALL count post offices with a public counter, including those inside other shops.
+
+#### Scenario: Counter inside a shop
+- **WHEN** a post office counter is recorded inside a convenience store
+- **THEN** it counts as a post office
+
+#### Scenario: Delivery office
+- **WHEN** a place labelled as a post office only sorts or delivers mail, and a rule or correction identifies it as such
+- **THEN** it does not count as a post office
+
+### Requirement: Nurseries and childcare
+The system SHALL count nurseries and other premises offering regular daytime care for children below school age, and SHALL say that many may be missing and that places may be full.
+
+#### Scenario: Activity venue
+- **WHEN** a place labelled as childcare is a play centre or offers only after-school clubs, and a rule or correction identifies it as such
+- **THEN** it does not count as a nursery
+
+#### Scenario: Primary school with a nursery class
+- **WHEN** a primary school has a nursery class that is not recorded as a separate place
+- **THEN** it counts as a primary school only
+
 ### Requirement: Secondary schools are identified in any language
 The system SHALL identify state secondary schools from explicit school-level data, recognised name patterns including Welsh ones, or a reviewed correction, with corrections taking priority.
 
