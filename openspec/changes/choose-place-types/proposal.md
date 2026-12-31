@@ -24,7 +24,9 @@ People need different things nearby. Someone without children may not care about
 | Entertainment | **Cinema**, **theatre**, **music or comedy venue** | Yes |
 | Worship | **Church, mosque, gurdwara, Hindu temple, synagogue, Buddhist centre** | Yes |
 
-- Remember people's choices in their own browser. There are no accounts, and choices are never sent anywhere.
+- Remember people's choices in their own browser and keep them when switching area. There are no accounts, and which types someone chose is never sent anywhere.
+- Load results for the new types only when someone's choice needs them, so a first visit stays about as quick as now.
+- Mark types whose places have not yet been checked by hand in the area shown.
 
 This needs no server or database, so running costs stay at zero.
 
@@ -47,14 +49,14 @@ This needs no server or database, so running costs stay at zero.
 
 - `amenity-catalogue`: adds groups, combined types and rules for the new types.
 - `access-scoring`: scores use the types a person has chosen, not a fixed set.
-- `area-dataset`: a type outside the default set may have no places in an area without stopping the build.
-- `map-explorer`: spot details follow the chosen types.
-
-These four are defined by the change `add-cardiff-walking-map`, which must be archived before this one.
+- `area-dataset`: results for types outside the default set are stored apart, may be empty without stopping the build, and record whether they have been checked.
+- `map-explorer`: spot details, map markers, cautions and the legend follow the chosen types.
 
 ## Impact
 
-- **Configuration:** new types and groups, and more Cardiff corrections. Secondary schools, pools, theatres, and music and comedy venues need checking by hand.
-- **Dataset:** a new format version and a rebuild of Cardiff. The download is estimated to grow from 0.5 MB to about 1.4 MB.
-- **Website:** a new panel, and changes to scoring, the legend, spot details and the explanation of the method.
+- **Configuration:** new types, groups, icons and corrections. Secondary schools, pools, theatres, music and comedy venues, and places of worship with no recorded faith need checking by hand in Cardiff, Bristol and the Vale of Glamorgan. Cardiff comes first.
+- **Dataset:** format version 3, extra files for each group, and a rebuild of all three areas.
+- **Download:** a first visit stays at about 1.9 MB for Cardiff. Each extra type adds about 0.16 MB, loaded only when its group is needed. Loading everything would take about 5 MB.
+- **Website:** a new panel, and changes to scoring, the legend, spot details, map markers and the explanation of the method.
 - **Hosting and outside services:** no change.
+- **Other planned work:** `account-for-hills` also changes the dataset and rebuilds results. Build one after the other, not both at once.

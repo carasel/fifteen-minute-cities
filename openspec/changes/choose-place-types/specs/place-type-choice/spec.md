@@ -17,9 +17,46 @@ The system SHALL let people choose any combination of the types of place availab
 - **WHEN** a person unticks bus stop and leaves train station ticked
 - **THEN** a spot near a bus stop but beyond the chosen time from a station does not count as reaching transport
 
-#### Scenario: Results update at once
+#### Scenario: Results update in place
 - **WHEN** a person changes what counts
 - **THEN** the map, legend and any open spot details update without reloading the page
+
+#### Scenario: Results from before types could be chosen
+- **WHEN** an area's latest results hold only the original eight types
+- **THEN** the default scores are shown and the panel says that choosing is not available for that area
+
+### Requirement: Choices carry over between areas
+The system SHALL keep a person's choice when they switch area, and SHALL count a chosen type with no place within reach as not reached, not leave it out.
+
+#### Scenario: Switching area
+- **WHEN** a person has chosen five types and switches to another area
+- **THEN** the same five types count there
+
+#### Scenario: Area without a chosen type
+- **WHEN** a chosen type has no place that can be reached from the area shown
+- **THEN** it still counts towards the total, is not reached, and the panel says there are none within an hour's walk
+
+### Requirement: Extra types load when needed
+The system SHALL load results for types outside the default set only when a person's choice needs them, and SHALL keep showing the previous scores, marked as updating, until they arrive.
+
+#### Scenario: Visiting without choosing
+- **WHEN** a person uses the map with the default types
+- **THEN** no results for other types are downloaded
+
+#### Scenario: Extra results fail to load
+- **WHEN** results for a newly ticked type cannot be loaded
+- **THEN** the person is told, the last scores that worked stay on the map with the types they are based on, and they can try again
+
+#### Scenario: Remembered choice fails to load
+- **WHEN** a returning person's extra types cannot be loaded
+- **THEN** default scores are shown and labelled as the default, and the remembered choice is kept for next time
+
+### Requirement: Unchecked types are marked
+The system SHALL mark a type in the panel when its places need checking by hand and have not been checked in the area shown.
+
+#### Scenario: Type not checked in this area
+- **WHEN** a person views an area whose theatres have not been checked
+- **THEN** theatre can still be chosen, with a note that some places may be missing or wrongly included
 
 ### Requirement: Default choice
 The system SHALL start from the default amenity set, and SHALL let people return to it in one action.
@@ -59,11 +96,15 @@ The system SHALL keep at least one type ticked, and SHALL explain why when someo
 - **THEN** it stays ticked and they see that at least one type is needed
 
 ### Requirement: Choices are remembered privately
-The system SHALL remember a person's choices on their own device only, SHALL NOT send them anywhere, and SHALL say so beside the choices.
+The system SHALL remember a person's choices on their own device only and SHALL say so beside the choices. It SHALL NOT send which types are chosen, and any request for extra results SHALL identify no more than the group they belong to.
 
 #### Scenario: Coming back
 - **WHEN** a person returns later in the same browser
 - **THEN** their earlier choices are still in place
+
+#### Scenario: Choosing a faith
+- **WHEN** a person ticks mosque
+- **THEN** the page requests the same files as it would for any other place of worship
 
 #### Scenario: Forgetting choices
 - **WHEN** a person selects reset
