@@ -19,6 +19,7 @@
   {"place":"way/435526514","name":"Ysgol Afon Wen","type":"primary-school","counts":true,"reason":"State all-through school with primary pupils","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Rhondda_Cynon_Taf"},
   {"place":"node/974849314","name":"Craig Y Parc School","type":"primary-school","counts":false,"reason":"Independent special school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},
   {"place":"way/96021560","name":"Howell's School","type":"primary-school","counts":false,"reason":"Independent school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},
+  {"place":"way/96021564","name":"Howell's Nursery and Junior School","type":"primary-school","counts":false,"reason":"Independent school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},
   {"place":"way/108226577","name":"Kings Monkton School","type":"primary-school","counts":false,"reason":"Independent school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},
   {"place":"way/247653173","name":"Cardiff Steiner School","type":"primary-school","counts":false,"reason":"Independent school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},
   {"place":"way/442754396","name":"Meadowbank School","type":"primary-school","counts":false,"reason":"Special school","source":"https://en.wikipedia.org/wiki/List_of_schools_in_Cardiff"},

@@ -93,4 +93,6 @@ Some boundaries run far out to sea. Bristol's reaches 25 km down the Severn, whi
 
 ## Add a language
 
-Copy `web/src/text/en.ts`, translate the words, and list the copy in `web/src/text/index.ts`. Visitors can't switch language yet.
+Copy `web/src/text/en.ts`, translate the words, and list the copy under its language code in `web/src/text/index.ts`, such as `{ en, cy }` for Welsh.
+
+People then see it if their browser prefers that language. A link can also ask for it, by ending in `?lang=cy`. There is no language button on the page yet. Street and place names on the background map stay as they are.

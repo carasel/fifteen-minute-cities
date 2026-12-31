@@ -114,7 +114,7 @@ export function Explorer({ city, areas = noAreas, chosen = null, failed = null, 
   useEffect(() => void (document.title = title), [title]);
 
   return (
-    <main className={spot ? 'app has-spot' : 'app'}>
+    <main className="app">
       <div className="side">
         <header>
           <h1>{title}</h1>

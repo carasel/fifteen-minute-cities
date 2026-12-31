@@ -9,7 +9,7 @@ import { isWithin } from '../../../core/scoring.ts';
 import { iconSvg } from '../components/Icon.tsx';
 import type { City, NearbyPlace, Spot } from '../data.ts';
 import { settings } from '../settings.ts';
-import { areaName, useText } from '../text/index.ts';
+import { areaName, creditFor, useText } from '../text/index.ts';
 import { outlineNames } from './names.ts';
 import { createOverlay } from './overlay.ts';
 import { type Pixels, spread } from './spread.ts';
@@ -94,7 +94,14 @@ export function MapView({ city, kind, limit, selected, spot, nearby, typeName, o
           bounds,
           fitBoundsOptions: { padding: 12 },
           maxBounds: [[bounds[0][0] - 0.3, bounds[0][1] - 0.2], [bounds[1][0] + 0.3, bounds[1][1] + 0.2]],
-          attributionControl: { customAttribution: city.dataset.attribution },
+          attributionControl: { customAttribution: creditFor(text, city.dataset) },
+          locale: {
+            'Map.Title': text.mapParts.map,
+            'Marker.Title': text.mapParts.pin,
+            'NavigationControl.ZoomIn': text.mapParts.zoomIn,
+            'NavigationControl.ZoomOut': text.mapParts.zoomOut,
+            'AttributionControl.ToggleAttribution': text.mapParts.credits,
+          },
           dragRotate: false,
           pitchWithRotate: false,
           touchPitch: false,
@@ -143,7 +150,7 @@ export function MapView({ city, kind, limit, selected, spot, nearby, typeName, o
       created?.remove();
       setMap(null);
     };
-  }, [city, overlay]);
+  }, [city, overlay, text]);
 
   useEffect(() => overlay.paint(kind, limit), [overlay, kind, limit]);
   useEffect(() => overlay.select(spot?.kind === 'scored' && !spot.awayFromHomes ? spot : null), [overlay, spot]);
